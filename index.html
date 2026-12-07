@@ -1561,7 +1561,36 @@ window.TPAIN_APP = { G, E, In, K, startPlay, openEditor, OFFICIAL, get lib() { r
     }
     return output;
   }
-  const api = { RPC, CHAIN, FACTORY, load, evaluate };
+  /* Circuit -> level. Each truth-table row becomes one trap section, in order.
+     Pure function of the circuit's outputs: same circuit, same level. */
+  function levelFromBits(circuitId, bits) {
+    const o = [], n = Math.max(4, bits.length);
+    let x = 0, code = '';
+    const floor = w => { o.push({ t: 'plat', x, y: 14, w, h: 3 }); x += w; };
+    floor(8);
+    for (let i = 0; i < n; i++) {
+      const b = bits[i % bits.length];
+      if (i < bits.length) code += b;
+      const s = x;
+      if (!b && i % 2 === 0) { floor(5); x += 3; floor(4); }                       // gap
+      else if (!b) { floor(12); o.push({ t: 'spike', x: s + 5, y: 13, w: 2, d: 'u' }); }
+      else if (i % 2 === 0) { floor(12); o.push({ t: 'saw', x: s + 6, y: 13, dx: 0, dy: 0, s: 2 }); }
+      else { floor(12); o.push({ t: 'pop', x: s + 6, y: 13, w: 2, r: 2 }); }      // hidden spikes
+    }
+    const end = x;
+    floor(10);
+    o.push({ t: 'finish', x: end + 6, y: 13, hid: 0 });
+    return { v: 1, name: ('CIRCUIT ' + circuitId + ' / ' + code).slice(0, 24), w: x, spawn: { x: 2, y: 13 }, objects: o };
+  }
+  async function truthTable(meta) {
+    const rows = meta.nIn >= 3 ? 8 : 1 << meta.nIn, bits = [];
+    for (let i = 0; i < rows; i++) {
+      const out = await evaluate(meta, '0x' + i.toString(16).padStart(2, '0'));
+      bits.push(parseInt(out.slice(2, 4) || '0', 16) & 1);
+    }
+    return bits;
+  }
+  const api = { RPC, CHAIN, FACTORY, load, evaluate, truthTable, levelFromBits };
   root.TPAIN_TAPEOUT = api;
   if (typeof document === 'undefined') return;
 
@@ -1593,7 +1622,7 @@ window.TPAIN_APP = { G, E, In, K, startPlay, openEditor, OFFICIAL, get lib() { r
     function render() {
       screen.innerHTML = '';
       screen.appendChild(mk('div', 'h2 t', 'TapeOut circuit'));
-      screen.appendChild(mk('div', 'note', 'Read a registered TapeOut circuit on X Layer Mainnet, evaluate its logic, then use its output to select an official TPAIN challenge. Read-only: no wallet, signatures or transactions.'));
+      screen.appendChild(mk('div', 'note', 'Read a registered TapeOut circuit on X Layer Mainnet, evaluate its logic, then use it to select an official TPAIN challenge or build a new level from its truth table. Read-only: no wallet, signatures or transactions.'));
       const grid = mk('div', 'to-grid');
       grid.appendChild(field('PROCESSOR INDEX', 'to-cpu-index', '0'));
       grid.appendChild(field('CIRCUIT ID', 'to-circuit-id', '1'));
@@ -1642,6 +1671,7 @@ window.TPAIN_APP = { G, E, In, K, startPlay, openEditor, OFFICIAL, get lib() { r
               screen.appendChild(challenge);
               const play = mk('button', 'btn to-generated', 'Play TapeOut challenge');
               play.onclick = () => {
+                screen.classList.remove('show');
                 game.startPlay(level, {
                   kind: 'lib',
                   id: 'tapeout-' + meta.processorIndex + '-' + meta.circuitId + '-' + out.slice(2, 18)
@@ -1651,7 +1681,25 @@ window.TPAIN_APP = { G, E, In, K, startPlay, openEditor, OFFICIAL, get lib() { r
             } catch (e) { row('Evaluation', e.message); }
             finally { runBtn.disabled = false; runBtn.textContent = 'Evaluate circuit'; }
           };
-          evalWrap.appendChild(runBtn); screen.appendChild(evalWrap);
+          evalWrap.appendChild(runBtn);
+          const genBtn = mk('button', 'btn', 'Build level from circuit'); genBtn.onclick = async () => {
+            const m = meta;
+            genBtn.disabled = true; genBtn.textContent = 'Reading truth table...';
+            try {
+              const bits = await truthTable(m);
+              screen.querySelectorAll('.to-built').forEach(e => e.remove());
+              const level = levelFromBits(m.circuitId, bits);
+              const info = mk('div', 'to-result to-built');
+              info.appendChild(mk('b', '', 'Circuit truth table (first output, row 0 first): '));
+              info.appendChild(document.createTextNode(bits.join('') + ' · each row built one trap section'));
+              screen.appendChild(info);
+              const go = mk('button', 'btn to-built', 'Play circuit-built level');
+              go.onclick = () => { screen.classList.remove('show'); root.TPAIN_APP.startPlay(level, { kind: 'lib', id: 'circuit-' + m.processorIndex + '-' + m.circuitId }); };
+              screen.appendChild(go);
+            } catch (e) { row('Level build', e.message); }
+            finally { genBtn.disabled = false; genBtn.textContent = 'Build level from circuit'; }
+          };
+          evalWrap.appendChild(genBtn); screen.appendChild(evalWrap);
         } catch (e) {
           meta = null; screen.querySelectorAll('.to-result,.to-eval').forEach(e => e.remove());
           row('TapeOut status', e.message);
