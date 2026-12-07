@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>TPAIN</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#000;--fg:#f2f2f2;--dim:#8a8a8a;--line:#2b2b2b;--red:#d41f2d;--panel:#0b0b0b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;overscroll-behavior:none;touch-action:none;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{position:fixed;inset:0}
+canvas{position:absolute;image-rendering:pixelated;background:#000;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+.t{letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.logo{font-size:clamp(44px,16vmin,96px);font-weight:900;letter-spacing:.06em;line-height:1}
+.logo i{font-style:normal;color:var(--red)}
+.tag{font-size:clamp(9px,2.6vmin,12px);letter-spacing:.3em;color:var(--dim);margin:10px 0 22px}
+.btn{display:block;width:min(300px,86vw);padding:13px 16px;margin:7px auto;background:transparent;border:1px solid var(--fg);border-radius:2px;font-size:clamp(12px,3.4vmin,15px);letter-spacing:.2em;font-weight:700;text-transform:uppercase}
+.btn:active,.btn.on{background:var(--fg);color:#000}
+.btn.red{border-color:var(--red);color:var(--red)}
+.btn.red:active{background:var(--red);color:#000}
+.btn.sm{display:inline-block;width:auto;margin:4px;padding:8px 12px;font-size:11px}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.screen{position:absolute;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--bg);padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));text-align:center;overflow-y:auto;touch-action:pan-y}
+.screen.show{display:flex}
+.screen>:first-child{margin-top:auto}
+.screen>:last-child{margin-bottom:auto}
+.screen.top>:first-child{margin-top:0}
+.screen.top>:last-child{margin-bottom:0}
+.screen.top{justify-content:flex-start}
+.screen.over{background:rgba(0,0,0,.86);z-index:30}
+.h2{font-size:clamp(18px,5vmin,26px);font-weight:800;letter-spacing:.18em;margin:6px 0 14px}
+.list{width:min(560px,100%);display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.item{border:1px solid var(--line);background:var(--panel);padding:10px 12px;text-align:left;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.item .nm{flex:1 1 140px;min-width:0}
+.item .nm b{display:block;font-size:14px;letter-spacing:.1em;text-transform:uppercase;overflow-wrap:anywhere}
+.item .nm span{font-size:11px;color:var(--dim)}
+.chips{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.chip{padding:6px 10px;border:1px solid var(--line);background:transparent;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.chip.on{border-color:var(--fg);background:var(--fg);color:#000}
+.dim{color:var(--dim)}
+.red{color:var(--red)}
+.note{font-size:11px;color:var(--dim);max-width:420px;line-height:1.5;margin:6px auto}
+.row{width:min(420px,100%);margin:10px 0;text-align:left;font-size:12px;letter-spacing:.14em;font-weight:700}
+.row b{float:right;color:var(--dim)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:2px;background:var(--line);margin:14px 0 6px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--fg);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--fg);border:0}
+input[type=text]{width:min(320px,86vw);background:#000;border:1px solid var(--fg);color:var(--fg);padding:12px;font-size:16px;letter-spacing:.1em;border-radius:0;margin:8px 0}
+#hud{position:absolute;z-index:6;top:max(6px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:none;justify-content:space-between;align-items:flex-start;pointer-events:none;font-size:clamp(10px,2.8vmin,13px);letter-spacing:.16em;font-weight:700;text-shadow:0 1px 0 #000}
+#hud .r{pointer-events:auto}
+.ib{min-width:38px;height:38px;padding:0 10px;border:1px solid var(--fg);background:rgba(0,0,0,.6);color:var(--fg);font-size:11px;letter-spacing:.12em;font-weight:700}
+.ib:active,.ib.on{background:var(--fg);color:#000}
+#pads{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}
+.pad{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:clamp(10px,3vmin,18px)}
+#padL{left:max(16px,env(safe-area-inset-left))}
+#padR{right:max(16px,env(safe-area-inset-right))}
+.cb{width:clamp(72px,21vmin,112px);height:clamp(62px,17vmin,92px);border:1px solid rgba(242,242,242,.55);background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;border-radius:4px}
+#padR .cb{width:clamp(96px,28vmin,150px)}
+.cb svg{width:42%;height:42%;fill:rgba(242,242,242,.9)}
+.cb.on{background:rgba(242,242,242,.85)}.cb.on svg{fill:#000}
+body[data-m=play] #hud,body[data-m=play] #pads,body[data-m=test] #hud,body[data-m=test] #pads{display:flex}
+body[data-m=play] #pads,body[data-m=test] #pads{display:block}
+#edit{position:absolute;inset:0;z-index:6;display:none;pointer-events:none}
+body[data-m=edit] #edit{display:block}
+#etop{position:absolute;top:max(4px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto}
+#etools{position:absolute;top:calc(max(4px,env(safe-area-inset-top)) + 46px);left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;overflow-y:auto;pointer-events:auto;touch-action:pan-y}
+#etools .ib{min-width:46px;height:34px;padding:0 6px}
+#ectx{position:absolute;left:max(60px,calc(env(safe-area-inset-left) + 60px));right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto;justify-content:center}
+#ectx .grp{display:flex;align-items:center;border:1px solid var(--line);background:rgba(0,0,0,.75)}
+#ectx .grp span{padding:0 8px;font-size:10px;letter-spacing:.1em;min-width:56px;text-align:center}
+#ectx .ib{height:30px;min-width:30px;border:0;border-left:1px solid var(--line)}
+#toast{position:absolute;z-index:60;left:50%;top:max(60px,env(safe-area-inset-top));transform:translateX(-50%);background:#000;border:1px solid var(--fg);padding:8px 14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;display:none;max-width:90vw;text-align:center;pointer-events:none}
+#toast.err{border-color:var(--red);color:var(--red)}
+#rot{z-index:50;background:#000;font-size:14px;letter-spacing:.2em}
+.ph{width:54px;height:88px;border:2px solid var(--fg);margin-bottom:16px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+#imgprev{max-width:min(320px,80vw);max-height:30vh;border:1px solid var(--line);margin:8px 0;display:none}
+.kv{display:flex;justify-content:space-between;width:min(420px,100%);border-bottom:1px solid var(--line);padding:9px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.kv span:first-child{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.ph{animation:none}}
+@media (max-height:480px){.btn{padding:9px 14px;margin:4px auto}.tag{margin:6px 0 12px}.logo{font-size:44px}.h2{margin:2px 0 8px}.btn.sm{padding:7px 10px}}
+
+</style>
+</head>
+<body data-m="menu">
+<div id="app">
+<canvas id="cv"></canvas>
+
+<div id="hud">
+ <div id="hudL"><div id="hName"></div><div id="hStat"></div></div>
+ <div class="r"><button class="ib" id="bHint">HINT</button> <button class="ib" id="bPause">PAUSE</button></div>
+</div>
+<div id="pads">
+ <div class="pad" id="padL"><div class="cb" data-k="l"><svg viewBox="0 0 24 24"><path d="M17 3L5 12l12 9z"/></svg></div><div class="cb" data-k="r"><svg viewBox="0 0 24 24"><path d="M7 3l12 9L7 21z"/></svg></div></div>
+ <div class="pad" id="padR"><div class="cb" data-k="j"><svg viewBox="0 0 24 24"><path d="M3 18L12 5l9 13z"/></svg></div></div>
+</div>
+
+<div id="edit">
+ <div id="etop">
+  <button class="ib" id="eBack">BACK</button><button class="ib" id="eUndo">UNDO</button><button class="ib" id="eRedo">REDO</button>
+  <button class="ib" id="eZm">ZOOM -</button><button class="ib" id="eZp">ZOOM +</button><button class="ib" id="eLvl">LEVEL</button>
+  <button class="ib" id="eTest">TEST</button><button class="ib" id="eSave">SAVE</button><button class="ib" id="ePub">PUBLISH</button>
+ </div>
+ <div id="etools"></div>
+ <div id="ectx"></div>
+</div>
+
+<div id="home" class="screen show">
+ <div class="logo t">TPAIN<i>.</i></div>
+ <div class="tag t">Create the pain. Beat the pain.</div>
+ <button class="btn" data-go="levels">Play</button>
+ <button class="btn" data-go="create">Create</button>
+ <button class="btn" data-go="explore">Explore</button>
+ <button class="btn" data-go="profile">Profile</button>
+ <button class="btn sm" data-go="settings">Settings</button>
+</div>
+
+<div id="levels" class="screen top">
+ <div class="h2 t">Official levels</div>
+ <div class="list" id="levelList"></div>
+ <button class="btn sm" data-go="home">Back</button>
+</div>
+
+<div id="create" class="screen top">
+ <div class="h2 t">Create</div>
+ <button class="btn" id="cNew">New level</button>
+ <button class="btn" id="cImg">New level from image</button>
+ <div class="h2 t" style="font-size:13px;margin-top:18px">Drafts</div>
+ <div class="list" id="draftList"></div>
+ <button class="btn sm" data-go="home">Back</button>
+</div>
+
+<div id="img" class="screen top">
+ <div class="h2 t">Image to level</div>
+ <div class="note">Pick a photo or drawing. Auto-conversion needs a vision service. Without one, the image is kept as a tracing layer in the editor.</div>
+ <img id="imgprev" alt="Selected image">
+ <div>
+  <label class="btn sm" for="fCam">Camera</label><input id="fCam" type="file" accept="image/*" capture="environment" hidden>
+  <label class="btn sm" for="fGal">Gallery</label><input id="fGal" type="file" accept="image/*" hidden>
+ </div>
+ <div class="note" id="imgStatus"></div>
+ <button class="btn" id="imgAuto" disabled>Auto-convert</button>
+ <button class="btn" id="imgTrace" disabled>Trace manually</button>
+ <button class="btn sm" data-go="create">Back</button>
+</div>
+
+<div id="explore" class="screen top">
+ <div class="h2 t">Explore</div>
+ <div class="chips" id="exChips"><button class="chip on" data-s="new">Newest</button><button class="chip" data-s="trend">Trending</button><button class="chip" data-s="hard">Hardest</button></div>
+ <div class="list" id="exList"></div>
+ <div class="note" id="exNote"></div>
+ <button class="btn sm" data-go="home">Back</button>
+</div>
+
+<div id="profile" class="screen top">
+ <div class="h2 t">Profile</div>
+ <div id="profBody" style="width:min(420px,100%)"></div>
+ <button class="btn sm" data-go="home" style="margin-top:14px">Back</button>
+</div>
+
+<div id="settings" class="screen">
+ <div class="h2 t">Settings</div>
+ <div class="row">MUSIC <b id="vMusT"></b><input type="range" id="vMus" min="0" max="100"></div>
+ <div class="row">SOUND <b id="vSfxT"></b><input type="range" id="vSfx" min="0" max="100"></div>
+ <div id="conn" style="width:min(420px,100%);margin-top:10px"></div>
+ <button class="btn" id="setDone">Done</button>
+</div>
+
+<div id="pause" class="screen over">
+ <div class="h2 t">Paused</div>
+ <button class="btn" id="pResume">Resume</button>
+ <button class="btn" id="pRestart">Restart level</button>
+ <button class="btn" data-go="settings">Settings</button>
+ <button class="btn red" id="pQuit">Quit</button>
+</div>
+
+<div id="hintShop" class="screen over">
+ <div class="h2 t">Out of free hints</div>
+ <div class="note">You get 3 free hints per level.<br>Pack: 6 more hints for $3.</div>
+ <button class="btn red" id="hsBuy">Buy 6 hints - $3</button>
+ <button class="btn" id="hsBack">Back</button>
+</div>
+
+<div id="win" class="screen over">
+ <div class="logo t" style="font-size:clamp(30px,10vmin,56px)">CLEARED</div>
+ <div class="tag t" id="wStats"></div>
+ <div class="note" id="wNote"></div>
+ <button class="btn" id="wNext">Next</button>
+ <button class="btn" id="wAgain">Play again</button>
+ <button class="btn" id="wQuit">Back</button>
+</div>
+
+<div id="pub" class="screen over">
+ <div class="h2 t">Publish</div>
+ <div class="note" id="pubNote"></div>
+ <input type="text" id="pubName" maxlength="24" placeholder="LEVEL NAME" autocomplete="off">
+ <button class="btn" id="pubGo">Publish to this device</button>
+ <button class="btn sm" id="pubCancel">Cancel</button>
+</div>
+
+<div id="name" class="screen over">
+ <div class="h2 t">Level</div>
+ <input type="text" id="nmIn" maxlength="24" placeholder="LEVEL NAME" autocomplete="off">
+ <div class="row" style="text-align:center">WIDTH <b id="wTxt" style="float:none;margin-left:10px"></b></div>
+ <div><button class="btn sm" id="wMinus">- 10</button><button class="btn sm" id="wPlus">+ 10</button></div>
+ <button class="btn" id="nmOk">Done</button>
+</div>
+
+<div id="imp" class="screen over">
+ <div class="h2 t">Shared level</div>
+ <div class="kv"><span>Name</span><span id="impName"></span></div>
+ <div class="kv"><span>Size</span><span id="impSize"></span></div>
+ <div class="note">Not verified by a server. It passed the strict level schema, which only allows platforms, spikes, saws, springs, checkpoints and a finish.</div>
+ <button class="btn" id="impPlay">Play</button>
+ <button class="btn" id="impSave">Save to Explore</button>
+ <button class="btn sm" id="impNo">Dismiss</button>
+</div>
+
+<div id="rot" class="screen"><div class="ph"></div><div class="t">Rotate your phone</div></div>
+<div id="toast"></div>
+</div>
+
+<script>
+/* TPAIN core: level schema, validation, deterministic simulation, replay verification.
+   Pure logic, no DOM. The same file runs in the browser and in Node (server-side verification). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TPAIN_CORE = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const TILE = 16, ROWS = 17, STEP = 1 / 120;
+  const HW = 4.5, PH = 24, SPEED = 140, JUMP = 310, GRAV = 850, MAXFALL = 420, SPRING_K = 1.55;
+  const DEAD_TICKS = 30, RETRY_MIN = 12, JB = 14, COY = 11, MAX_TICKS = 120 * 60 * 20, MAXOBJ = 400;
+  const SAW_R = 6.5, CR_T = 24, POP_D = 6, D_A = 1800, D_TRIG = 12;
+
+  const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+
+  /* ---------- strict schema ---------- */
+  const SPEC = {
+    plat:   { x: [0, 199], y: [0, 16], w: [1, 200], h: [1, 17] },
+    spike:  { x: [0, 199], y: [0, 16], w: [1, 60], d: ['u', 'd'] },
+    mplat:  { x: [0, 199], y: [0, 16], w: [1, 20], dx: [-40, 40], dy: [-16, 16], s: [1, 4] },
+    saw:    { x: [0, 199], y: [0, 16], dx: [-40, 40], dy: [-16, 16], s: [1, 4] },
+    spring: { x: [0, 199], y: [0, 16] },
+    check:  { x: [0, 199], y: [1, 16] },
+    finish: { x: [0, 199], y: [1, 16], hid: [0, 1] },
+    crumble: { x: [0, 199], y: [0, 16], w: [1, 20] },
+    ghost:  { x: [0, 199], y: [0, 16], w: [1, 20] },
+    pop:    { x: [0, 199], y: [0, 16], w: [1, 10], r: [1, 8] },
+    drop:   { x: [0, 199], y: [0, 16] },
+    fakedoor: { x: [0, 199], y: [1, 16] },
+    twist:  { x: [0, 199], y: [0, 16] }
+  };
+  const DEFAULTS = { d: 'u', dx: 0, dy: 0, s: 2, hid: 0, r: 2 };
+
+  function validateLevel(raw) {
+    const err = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, errors: ['level must be an object'], level: null };
+    if (raw.v !== 1) err.push('v must be 1');
+    const name = typeof raw.name === 'string' ? raw.name.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24) : '';
+    if (!name) err.push('name required');
+    const W = raw.w;
+    const wOk = isInt(W, 20, 200);
+    if (!wOk) err.push('w must be an integer 20..200');
+    const sp = raw.spawn;
+    if (!sp || typeof sp !== 'object' || !isInt(sp.x, 0, 199) || !isInt(sp.y, 0, ROWS - 1) || (wOk && sp.x >= W)) err.push('invalid spawn');
+    const objs = [];
+    let fins = 0, hidFin = 0, twists = 0, fakes = 0;
+    if (!Array.isArray(raw.objects)) err.push('objects must be an array');
+    else if (raw.objects.length > MAXOBJ) err.push('too many objects (max ' + MAXOBJ + ')');
+    else {
+      raw.objects.forEach((o, i) => {
+        if (!o || typeof o !== 'object' || Array.isArray(o)) { err.push('object ' + i + ' invalid'); return; }
+        if (typeof o.t !== 'string' || !Object.prototype.hasOwnProperty.call(SPEC, o.t)) { err.push('object ' + i + ' unknown type'); return; }
+        const spec = SPEC[o.t], c = { t: o.t };
+        for (const k in spec) {
+          let v = o[k];
+          if (v === undefined && k in DEFAULTS) v = DEFAULTS[k];
+          if (k === 'd') { if (v !== 'u' && v !== 'd') { err.push('object ' + i + ' bad d'); return; } }
+          else if (!isInt(v, spec[k][0], spec[k][1])) { err.push('object ' + i + ' bad ' + k); return; }
+          c[k] = v;
+        }
+        if (wOk) {
+          const ww = c.w || 1;
+          if (c.x + ww > W) { err.push('object ' + i + ' outside level'); return; }
+          if (o.t === 'mplat' && (c.x + c.dx < 0 || c.x + c.dx + c.w > W)) { err.push('object ' + i + ' path outside level'); return; }
+          if (o.t === 'saw' && (c.x + c.dx < 0 || c.x + c.dx >= W)) { err.push('object ' + i + ' path outside level'); return; }
+        }
+        if (o.t === 'finish') { fins++; if (c.hid) hidFin++; }
+        if (o.t === 'twist') twists++;
+        if (o.t === 'fakedoor') fakes++;
+        objs.push(c);
+      });
+      if (fins !== 1) err.push('exactly one finish required');
+      if (twists > 1) err.push('at most one twist point');
+      if (hidFin && (twists !== 1 || fakes < 1)) err.push('a hidden finish needs one twist point and a fake door');
+    }
+    if (err.length) return { ok: false, errors: err, level: null };
+    const level = { v: 1, name, w: W, spawn: { x: sp.x, y: sp.y }, objects: objs };
+    if (typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(raw.id)) level.id = raw.id;
+    if (typeof raw.author === 'string') { const a = raw.author.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 32); if (a) level.author = a; }
+    return { ok: true, errors: [], level };
+  }
+
+  /* validate ONE object in isolation. Adds only the dummies the level rules need. */
+  function validateObject(W, o) {
+    const extra = (o && o.t === 'finish')
+      ? (o.hid ? [{ t: 'twist', x: 0, y: 0 }, { t: 'fakedoor', x: 0, y: 1 }] : [])
+      : [{ t: 'finish', x: 0, y: 1 }];
+    return validateLevel({ v: 1, name: 'x', w: W, spawn: { x: 0, y: 0 }, objects: [o].concat(extra) }).ok;
+  }
+
+  /* ---------- compile to pixel geometry ---------- */
+  function pathObj(x, y, dx, dy, s) {
+    return { x, y, dx: dx * TILE, dy: dy * TILE, P: (dx || dy) ? Math.round(480 / s) : 0 };
+  }
+  function moverPos(m, t) {
+    if (!m.P) return { x: m.x, y: m.y };
+    const u = (t % m.P) / m.P, f = u < 0.5 ? u * 2 : (1 - u) * 2, e = f * f * (3 - 2 * f);
+    return { x: m.x + m.dx * e, y: m.y + m.dy * e };
+  }
+  function compile(level) {
+    const C = { w: level.w * TILE, solids: [], movers: [], mrect: [], crumbles: [], ghosts: [], pops: [], drops: [], fakes: [], twistCp: null, twistCpi: -1, spikes: [], saws: [], springs: [], checks: [], finish: null, spawn: { x: (level.spawn.x + 0.5) * TILE, y: (level.spawn.y + 1) * TILE } };
+    for (const o of level.objects) {
+      if (o.t === 'plat') C.solids.push({ x: o.x * TILE, y: o.y * TILE, w: o.w * TILE, h: o.h * TILE });
+      else if (o.t === 'mplat') { const m = pathObj(o.x * TILE, o.y * TILE, o.dx, o.dy, o.s); m.w = o.w * TILE; m.h = TILE; C.movers.push(m); C.mrect.push({ x: m.x, y: m.y, w: m.w, h: m.h }); }
+      else if (o.t === 'spike') C.spikes.push({ x: o.x * TILE, y: o.d === 'u' ? o.y * TILE + 8 : o.y * TILE, w: o.w * TILE, h: 8, d: o.d });
+      else if (o.t === 'saw') { const m = pathObj((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, o.dx, o.dy, o.s); C.saws.push(m); }
+      else if (o.t === 'spring') C.springs.push({ x: o.x * TILE + 1, y: o.y * TILE + 10, w: 14, h: 6 });
+      else if (o.t === 'check') C.checks.push({ x: o.x * TILE + 4, y: (o.y - 1) * TILE, w: 8, h: 32, fx: (o.x + 0.5) * TILE, fy: (o.y + 1) * TILE });
+      else if (o.t === 'finish') C.finish = { x: o.x * TILE + 2, y: (o.y - 1) * TILE, w: 12, h: 32, hid: o.hid };
+      else if (o.t === 'crumble') C.crumbles.push({ x: o.x * TILE, y: o.y * TILE, w: o.w * TILE, h: TILE });
+      else if (o.t === 'ghost') C.ghosts.push({ x: o.x * TILE, y: o.y * TILE, w: o.w * TILE, h: TILE });
+      else if (o.t === 'pop') C.pops.push({ x: o.x * TILE, y: o.y * TILE + 8, w: o.w * TILE, h: 8, ty: o.y * TILE, cx: (o.x + o.w / 2) * TILE, r: o.r * TILE });
+      else if (o.t === 'drop') C.drops.push({ x: o.x * TILE + 3, y0: o.y * TILE, w: 10, h: 14, cx: (o.x + 0.5) * TILE, stop: 1e9 });
+      else if (o.t === 'fakedoor') C.fakes.push({ x: o.x * TILE + 2, y: (o.y - 1) * TILE, w: 12, h: 32 });
+      else if (o.t === 'twist') C.twistCp = { x: (o.x + 0.5) * TILE, y: (o.y + 1) * TILE };
+    }
+    C.checks.sort((a, b) => a.fx - b.fx);
+    for (const c of C.crumbles) C.mrect.push({ x: c.x, y: c.y, w: c.w, h: c.h });
+    for (const d of C.drops) for (const r of C.solids) if (d.x + d.w > r.x && d.x < r.x + r.w && r.y >= d.y0 + TILE && r.y < d.stop) d.stop = r.y;
+    if (C.twistCp) C.checks.forEach((c, i) => { if (c.fx < C.twistCp.x) C.twistCpi = i; });
+    return C;
+  }
+
+  /* structural playability checks (cheap). Real proof of playability = a verified clear. */
+  function structuralChecks(level) {
+    const out = [], C = compile(level);
+    const box = { x: C.spawn.x, y: C.spawn.y };
+    const hit = (b, r) => b.x + HW > r.x && b.x - HW < r.x + r.w && b.y > r.y && b.y - PH < r.y + r.h;
+    const all = C.solids.concat(C.movers.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })));
+    if (all.some(r => hit({ x: box.x, y: box.y - 0.5 }, r))) out.push('Start is inside a platform');
+    const support = all.some(r => box.x > r.x && box.x < r.x + r.w && r.y >= box.y - 0.5 && r.y <= box.y + 4 * TILE);
+    if (!support) out.push('No platform under the start point');
+    if (C.twistCp && !C.solids.some(r => C.twistCp.x > r.x && C.twistCp.x < r.x + r.w && r.y >= C.twistCp.y - 0.5 && r.y <= C.twistCp.y + 4 * TILE)) out.push('No platform under the twist point');
+    const f = C.finish;
+    if (f && C.solids.some(r => f.x < r.x + r.w && f.x + f.w > r.x && f.y + 4 < r.y + r.h && f.y + f.h - 4 > r.y)) out.push('Finish is inside a platform');
+    if (f && Math.abs(f.x - C.spawn.x) < 8 * TILE) out.push('Finish is too close to the start');
+    return out;
+  }
+
+  /* ---------- simulation ---------- */
+  function mkState(C) {
+    return { tick: 0, total: 0, x: C.spawn.x, y: C.spawn.y, vx: 0, vy: 0, face: 1, g: true, coy: 0, jb: 0, pj: 0, sp: 0, on: -1, dead: 0, done: false, cp: { x: C.spawn.x, y: C.spawn.y }, cpi: -1, deaths: 0, dx: 0, dy: 0, twist: 0, cr: C.crumbles.map(() => -1), pp: C.pops.map(() => -1), dp: C.drops.map(() => -1), ev: [] };
+  }
+  function cloneState(S) { const n = Object.assign({}, S); n.ev = null; n.cr = S.cr.slice(); n.pp = S.pp.slice(); n.dp = S.dp.slice(); return n; }
+  function dropY(d, k) { return Math.min(d.y0 + 0.5 * D_A * (k * STEP) * (k * STEP), d.stop - d.h); }
+  function emit(S, e) { if (S.ev) S.ev.push(e); }
+  function ovl(S, r) { return S.x + HW > r.x + 0.01 && S.x - HW < r.x + r.w - 0.01 && S.y > r.y + 0.01 && S.y - PH < r.y + r.h - 0.01; }
+  function respawn(S) {
+    S.x = S.cp.x; S.y = S.cp.y; S.vx = 0; S.vy = 0; S.g = true; S.coy = 0; S.jb = 0; S.sp = 0; S.on = -1; S.dead = 0; S.tick = 0;
+    S.cr.fill(-1); S.pp.fill(-1); S.dp.fill(-1);
+    emit(S, 'respawn');
+  }
+  function kill(S, why) {
+    S.dead = 1; S.deaths++; S.dx = S.x; S.dy = S.y; S.vx = 0; S.vy = 0; S.on = -1;
+    emit(S, 'die:' + why);
+  }
+  function resX(C, S) {
+    const st = C.solids, mr = C.mrect, n = st.length + mr.length;
+    for (let i = 0; i < n; i++) {
+      const r = i < st.length ? st[i] : mr[i - st.length];
+      if (!ovl(S, r)) continue;
+      if (S.vx > 0) S.x = r.x - HW; else if (S.vx < 0) S.x = r.x + r.w + HW; else S.x = (S.x < r.x + r.w / 2) ? r.x - HW : r.x + r.w + HW;
+      S.vx = 0;
+    }
+  }
+  function resY(C, S) {
+    const st = C.solids, mr = C.mrect, n = st.length + mr.length, nm = C.movers.length;
+    S.on = -1; S.g = false;
+    for (let i = 0; i < n; i++) {
+      const r = i < st.length ? st[i] : mr[i - st.length];
+      if (!ovl(S, r)) continue;
+      if (S.vy >= 0) {
+        S.y = r.y; S.vy = 0; S.g = true; const k = i - st.length;
+        S.on = (k >= 0 && k < nm) ? k : -1;
+        if (k >= nm && S.cr[k - nm] < 0) { S.cr[k - nm] = S.tick; emit(S, 'crumble'); }
+      }
+      else { S.y = r.y + r.h + PH; S.vy = 0; }
+    }
+  }
+
+  /* mask bits: 1 left, 2 right, 4 jump, 8 retry (skips the death delay) */
+  function step(C, S, mask) {
+    if (S.done) return;
+    S.total++;
+    const J = (mask & 4) ? 1 : 0;
+    if (S.dead) {
+      S.dead++; S.pj = J;
+      if (S.dead >= DEAD_TICKS || (S.dead >= RETRY_MIN && (mask & 8))) respawn(S);
+      return;
+    }
+    const t = ++S.tick, dt = STEP, ms = C.movers, mr = C.mrect;
+    for (let i = 0; i < ms.length; i++) { const p = moverPos(ms[i], t); mr[i].x = p.x; mr[i].y = p.y; }
+    for (let j = 0; j < C.crumbles.length; j++) { const cr = C.crumbles[j], r = mr[ms.length + j]; r.x = cr.x; r.w = cr.w; r.h = cr.h; r.y = (S.cr[j] >= 0 && t - S.cr[j] >= CR_T) ? 1e6 : cr.y; }
+    if (S.on >= 0) { const a = moverPos(ms[S.on], t - 1); S.x += mr[S.on].x - a.x; S.y += mr[S.on].y - a.y; }
+
+    const dir = ((mask & 2) ? 1 : 0) - ((mask & 1) ? 1 : 0), tv = dir * SPEED;
+    const ac = dir ? (S.g ? 1800 : 1100) : (S.g ? 2400 : 500);
+    if (S.vx < tv) S.vx = Math.min(tv, S.vx + ac * dt); else if (S.vx > tv) S.vx = Math.max(tv, S.vx - ac * dt);
+    if (dir) S.face = dir;
+
+    if (J && !S.pj) S.jb = JB;
+    S.pj = J;
+    if (S.g) S.coy = COY; else if (S.coy > 0) S.coy--;
+    if (S.jb > 0 && S.coy > 0) { S.vy = -JUMP; S.jb = 0; S.coy = 0; S.g = false; S.on = -1; emit(S, 'jump'); }
+    if (S.jb > 0) S.jb--;
+    if (S.vy >= 0) S.sp = 0;
+    if (S.vy < -JUMP * 0.42 && !J && !S.sp) S.vy = -JUMP * 0.42;
+    S.vy = Math.min(S.vy + GRAV * dt, MAXFALL);
+
+    S.x += S.vx * dt;
+    if (S.x < HW) { S.x = HW; S.vx = 0; }
+    if (S.x > C.w - HW) { S.x = C.w - HW; S.vx = 0; }
+    resX(C, S);
+    const wasG = S.g, pvy = S.vy;
+    S.y += S.vy * dt;
+    resY(C, S);
+    if (S.g && !wasG && pvy > 140) emit(S, 'land');
+
+    const bx0 = S.x - HW + 1.5, bx1 = S.x + HW - 1.5, by0 = S.y - PH + 2, by1 = S.y - 1;
+    for (const s of C.spikes) if (bx1 > s.x && bx0 < s.x + s.w && by1 > s.y && by0 < s.y + s.h) { kill(S, 'spike'); return; }
+    for (const m of C.saws) {
+      const p = moverPos(m, t), cx = Math.max(bx0, Math.min(p.x, bx1)), cy = Math.max(by0, Math.min(p.y, by1));
+      if ((cx - p.x) * (cx - p.x) + (cy - p.y) * (cy - p.y) < SAW_R * SAW_R) { kill(S, 'saw'); return; }
+    }
+    if (S.y > (ROWS + 4) * TILE) { kill(S, 'fall'); return; }
+    for (let i = 0; i < C.pops.length; i++) {
+      const p = C.pops[i];
+      if (S.pp[i] < 0 && Math.abs(S.x - p.cx) < p.r + p.w / 2 && S.y > p.ty - 40 && S.y < p.ty + 40) { S.pp[i] = t; emit(S, 'pop'); }
+      if (S.pp[i] >= 0 && t - S.pp[i] >= POP_D && bx1 > p.x && bx0 < p.x + p.w && by1 > p.y && by0 < p.y + p.h) { kill(S, 'spike'); return; }
+    }
+    for (let i = 0; i < C.drops.length; i++) {
+      const d = C.drops[i];
+      if (S.dp[i] < 0 && Math.abs(S.x - d.cx) < D_TRIG && S.y > d.y0 + 8) { S.dp[i] = t; emit(S, 'drop'); }
+      const dy = S.dp[i] < 0 ? d.y0 : dropY(d, t - S.dp[i]);
+      if (bx1 > d.x && bx0 < d.x + d.w && by1 > dy && by0 < dy + d.h) { kill(S, 'drop'); return; }
+    }
+    for (const f of C.fakes) {
+      if (bx1 > f.x && bx0 < f.x + f.w && by1 > f.y && by0 < f.y + f.h) {
+        if (!S.twist && C.twistCp) { S.twist = 1; S.cp = C.twistCp; S.cpi = C.twistCpi; emit(S, 'twist'); }
+        kill(S, 'fake'); return;
+      }
+    }
+    for (const sp of C.springs) {
+      if (S.vy >= 0 && bx1 > sp.x && bx0 < sp.x + sp.w && S.y > sp.y && S.y - 8 < sp.y + sp.h) {
+        S.vy = -JUMP * SPRING_K; S.g = false; S.sp = 1; S.on = -1; emit(S, 'spring'); break;
+      }
+    }
+    for (let i = 0; i < C.checks.length; i++) {
+      const c = C.checks[i];
+      if (i > S.cpi && bx1 > c.x && bx0 < c.x + c.w && by1 > c.y && by0 < c.y + c.h) { S.cpi = i; S.cp = { x: c.fx, y: c.fy }; emit(S, 'check'); }
+    }
+    const f = C.finish;
+    if (f && (!f.hid || S.twist) && bx1 > f.x && bx0 < f.x + f.w && by1 > f.y && by0 < f.y + f.h) { S.done = true; emit(S, 'win'); }
+  }
+
+  /* ---------- input log (run-length) + replay verification ---------- */
+  function rlePush(log, mask) {
+    const l = log[log.length - 1];
+    if (l && l[0] === mask && l[1] < 65535) l[1]++; else log.push([mask, 1]);
+  }
+  function verifyRun(levelRaw, log) {
+    const v = validateLevel(levelRaw);
+    if (!v.ok) return { ok: false, reason: 'invalid level' };
+    if (!Array.isArray(log) || log.length === 0 || log.length > 60000) return { ok: false, reason: 'bad log' };
+    const C = compile(v.level), S = mkState(C);
+    S.ev = null;
+    let n = 0;
+    for (const e of log) {
+      if (!Array.isArray(e) || e.length !== 2 || !isInt(e[0], 0, 15) || !isInt(e[1], 1, 65535)) return { ok: false, reason: 'bad log entry' };
+      for (let k = 0; k < e[1]; k++) {
+        if (++n > MAX_TICKS) return { ok: false, reason: 'too long' };
+        step(C, S, e[0]);
+        if (S.done) return { ok: true, ticks: S.total, deaths: S.deaths, seconds: S.total * STEP };
+      }
+    }
+    return { ok: false, reason: 'not completed' };
+  }
+  function signature(level) { return JSON.stringify([level.w, level.spawn, level.objects]); }
+
+  return { TILE, ROWS, STEP, HW, PH, DEAD_TICKS, RETRY_MIN, CR_T, POP_D, dropY, SPEC, validateLevel, validateObject, compile, structuralChecks, mkState, cloneState, step, moverPos, rlePush, verifyRun, signature, SAW_R };
+});
+
+</script>
+<script>
+/* Official levels. Same JSON schema as community levels (see core.js validateLevel).
+   Built with a small cursor helper so long levels stay readable. Output is plain level JSON. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.TPAIN_LEVELS = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const P = (x, y, w, h) => ({ t: 'plat', x, y, w, h });
+  const SP = (x, y, w, d) => ({ t: 'spike', x, y, w, d: d || 'u' });
+  const MV = (x, y, w, dx, dy, s) => ({ t: 'mplat', x, y, w, dx, dy, s });
+  const SW = (x, y, dx, dy, s) => ({ t: 'saw', x, y, dx: dx || 0, dy: dy || 0, s: s || 2 });
+  const SR = (x, y) => ({ t: 'spring', x, y });
+  const CK = (x, y) => ({ t: 'check', x, y });
+  const FN = (x, y, hid) => ({ t: 'finish', x, y, hid: hid ? 1 : 0 });
+  const CR = (x, y, w) => ({ t: 'crumble', x, y, w });
+  const GH = (x, y, w) => ({ t: 'ghost', x, y, w });
+  const PO = (x, y, w, r) => ({ t: 'pop', x, y, w, r });
+  const DR = (x, y) => ({ t: 'drop', x, y });
+  const FD = (x, y) => ({ t: 'fakedoor', x, y });
+  const TW = (x, y) => ({ t: 'twist', x, y });
+
+  function make(id, name, fn) {
+    const o = [], c = { x: 0, o };
+    const E = {
+      spk: (off, w) => s => o.push(SP(s + off, 13, w)),
+      pop: (off, w, r) => s => o.push(PO(s + off, 13, w, r)),
+      saw: (off, dy, sp) => s => o.push(SW(s + off, 13, 0, dy, sp)),
+      ck: off => s => o.push(CK(s + off, 13)),
+      spr: off => s => o.push(SR(s + off, 13)),
+      drop: (off, sw) => s => { o.push(P(s + off - 3, 6, sw, 4)); o.push(DR(s + off, 10)); },
+      fd: off => s => o.push(FD(s + off, 13)),
+      tw: off => s => o.push(TW(s + off, 13)),
+      fin: off => s => o.push(FN(s + off, 13, 1))
+    };
+    c.E = E;
+    c.run = (n, ...fx) => { const s = c.x; o.push(P(s, 14, n, 3)); c.x += n; fx.forEach(f => f(s)); return s; };
+    c.gap = n => { c.x += n; };
+    c.ghost = n => { o.push(GH(c.x, 14, n)); c.x += n; };
+    c.crumb = n => { for (let i = 0; i < n; i += 3) { const w = Math.min(3, n - i); o.push(CR(c.x, 14, w)); c.x += w; } };
+    c.mover = (gapW, dx, dy) => { o.push(MV(c.x, 14, 3, dx, dy || 0, 2)); c.x += gapW; };
+    c.sealed = () => { o.push(FD(c.x - 2, 13)); o.push(P(c.x - 5, 9, 5, 2)); o.push(P(c.x, 2, 2, 13)); c.x += 2; };  // fake exit: low ceiling stops you hopping over it
+    fn(c, E);
+    return { v: 1, id, name, w: c.x, spawn: { x: 2, y: 13 }, objects: o };
+  }
+
+  return [
+    make('official-1', 'TRUST NOBODY', (c, E) => {
+      c.run(18, E.spk(8, 2)); c.gap(3);
+      c.run(10, E.pop(4, 2, 2)); c.ghost(4);
+      c.run(12, E.ck(2)); c.gap(2);
+      c.crumb(9);
+      c.run(14, E.drop(5, 10)); c.gap(4);
+      c.run(10, E.saw(4, -2, 2), E.ck(8));
+      c.mover(10, 6);
+      c.run(20, E.pop(4, 3, 3), E.pop(12, 2, 2), E.spk(16, 1), E.ck(1));
+      c.sealed();
+      c.run(12, E.tw(2), E.ck(9)); c.ghost(3);
+      c.run(6, E.pop(2, 2, 2)); c.crumb(6);
+      c.run(5); c.gap(5);
+      c.run(8, E.saw(3, -2, 3), E.ck(5));
+      c.run(14, E.drop(4, 10), E.fin(11));
+    }),
+    make('official-2', 'THE FLOOR LIES', (c, E) => {
+      c.run(14, E.spk(7, 1)); c.gap(4);
+      c.crumb(9);
+      c.run(5, E.ck(2)); c.ghost(3); c.run(3); c.ghost(3); c.run(6, E.pop(2, 2, 2));
+      c.gap(4);
+      c.run(10, E.saw(3, -3, 2), E.saw(7, -3, 3));
+      c.mover(11, 7);
+      c.run(6, E.ck(2)); c.crumb(6); c.gap(2);
+      c.run(14, E.drop(4, 9), E.drop(10, 7));
+      c.gap(3);
+      c.crumb(6); c.run(10, E.spk(4, 2), E.pop(7, 2, 2), E.ck(1));
+      c.sealed();
+      c.run(8, E.tw(2), E.ck(6)); c.crumb(9);
+      c.run(5, E.pop(1, 3, 3)); c.ghost(4); c.run(4, E.ck(1));
+      c.mover(10, 6);
+      c.run(14, E.saw(4, -2, 3), E.saw(9, -2, 2));
+      c.gap(4);
+      c.run(14, E.drop(4, 9), E.fin(11));
+    }),
+    make('official-3', 'PLOT TWIST', (c, E) => {
+      c.run(10); c.gap(5);
+      c.run(3); c.gap(5);
+      c.run(8, E.spk(4, 2), E.ck(6));
+      c.crumb(6); c.ghost(3); c.run(6, E.pop(2, 3, 3));
+      c.mover(10, 6);
+      c.run(8, E.saw(3, -3, 3), E.ck(6)); c.gap(4);
+      c.run(10, E.drop(4, 9), E.pop(7, 2, 2));
+      c.crumb(9); c.run(4, E.ck(1)); c.gap(5);
+      c.run(10, E.saw(3, -2, 2), E.saw(6, -2, 3), E.spk(8, 2));
+      c.sealed();
+      c.run(10, E.tw(2), E.ck(8)); c.ghost(3);
+      c.run(5, E.pop(1, 2, 2)); c.crumb(6); c.gap(3);
+      c.run(4); c.gap(5);
+      c.run(8, E.ck(1), E.saw(4, -3, 3)); c.mover(10, 6);
+      c.run(8, E.drop(3, 8), E.pop(5, 2, 2)); c.crumb(6);
+      c.run(18, E.fd(5), E.fd(9), E.fin(14), E.pop(1, 2, 2), E.ck(2));
+    })
+  ];
+});
+
+</script>
+<script>
+/* TPAIN app: rendering, input, audio, UI, editor, Telegram hooks, local storage.
+   Nothing here talks to a server. See README for what is and is not connected. */
+(() => {
+'use strict';
+const K = TPAIN_CORE, OFFICIAL = TPAIN_LEVELS;
+const TILE = K.TILE, ROWS = K.ROWS, STEP = K.STEP, VH = ROWS * TILE;
+const $ = id => document.getElementById(id);
+const CFG = Object.assign({ VISION_ENDPOINT: '', API_URL: '', BOT_LINK: '', HINT_SHOP_URL: '' }, window.TPAIN_CONFIG || {});
+const FG = '#f2f2f2', RED = '#d41f2d', DIM = '#3a3a3a';
+
+/* ---------- Telegram ---------- */
+const TG = (window.Telegram && window.Telegram.WebApp) || null;
+const inTG = !!(TG && TG.initData);
+if (TG) {
+  try { TG.ready(); TG.expand(); } catch (e) {}
+  try { if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
+  try { if (TG.setHeaderColor) TG.setHeaderColor('#000000'); if (TG.setBackgroundColor) TG.setBackgroundColor('#000000'); } catch (e) {}
+}
+const tgUser = (inTG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;   // display only; NOT trusted
+
+/* ---------- storage ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('tpain.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('tpain.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+let prog = store.get('prog', {}), lib = store.get('lib', []), drafts = store.get('drafts', []);
+const stat = key => prog[key] || (prog[key] = { att: 0, comp: 0, die: 0, best: 0 });
+const saveProg = () => store.set('prog', prog);
+const newId = () => 'u' + Math.random().toString(36).slice(2, 10);
+
+/* ---------- audio (synth only) ---------- */
+const A = {
+  c: null, vm: 0.5, vs: 0.8, on: false, timer: null, nextT: 0, n: 0,
+  init() {
+    if (this.c) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    try { this.c = new C(); } catch (e) { return; }
+    const c = this.c, m = c.createGain(), comp = c.createDynamicsCompressor(); m.gain.value = 0.9; m.connect(comp); comp.connect(c.destination);
+    this.sfx = c.createGain(); this.mus = c.createGain(); this.sfx.connect(m); this.mus.connect(m);
+    this.nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = this.nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.vol();
+  },
+  vol() { if (!this.c) return; this.sfx.gain.value = this.vs * this.vs; this.mus.gain.value = this.vm * this.vm * 0.5; },
+  resume() { if (this.c && this.c.state !== 'running') this.c.resume().catch(() => {}); },
+  tone(o) {
+    if (!this.c) return; const c = this.c, t0 = o.when !== undefined ? o.when : c.currentTime + (o.at || 0);
+    const osc = c.createOscillator(); osc.type = o.type || 'square'; osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.f2), t0 + o.t);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.v || 0.2, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.t);
+    let n = osc; if (o.lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp; osc.connect(f); n = f; }
+    n.connect(g); g.connect(o.dest || this.sfx); osc.start(t0); osc.stop(t0 + o.t + 0.03);
+  },
+  noise(o) {
+    if (!this.c) return; const c = this.c, t0 = o.when !== undefined ? o.when : c.currentTime + (o.at || 0);
+    const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = o.type || 'lowpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f || 1000, t0);
+    if (o.f2) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), t0 + o.t);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.v || 0.2, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.t);
+    s.connect(f); f.connect(g); g.connect(o.dest || this.sfx); s.start(t0, Math.random() * 0.5); s.stop(t0 + o.t + 0.03);
+  },
+  step() { this.noise({ t: 0.04, v: 0.08, f: 600 + Math.random() * 300, type: 'bandpass', q: 2 }); },
+  jump() { this.tone({ type: 'square', f: 250, f2: 620, t: 0.15, v: 0.09 }); },
+  land(v) { const k = Math.min(1, (v || 200) / 360); this.noise({ t: 0.1, v: 0.1 + 0.15 * k, f: 500, f2: 100 }); this.tone({ type: 'sine', f: 130, f2: 45, t: 0.12, v: 0.1 + 0.15 * k }); },
+  spring() { this.tone({ type: 'triangle', f: 200, f2: 1000, t: 0.25, v: 0.16 }); },
+  check() { this.tone({ type: 'square', f: 660, t: 0.08, v: 0.08 }); this.tone({ type: 'square', f: 990, t: 0.14, v: 0.08, at: 0.08 }); },
+  die() { this.noise({ t: 0.6, v: 0.5, f: 6000, f2: 120 }); this.tone({ type: 'sine', f: 240, f2: 36, t: 0.5, v: 0.5 }); this.tone({ type: 'square', f: 800, f2: 90, t: 0.18, v: 0.16 }); },
+  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone({ type: 'square', f, t: 0.2, v: 0.08, at: i * 0.1 })); },
+  pop() { this.noise({ t: 0.1, v: 0.2, f: 3500, type: 'highpass' }); this.tone({ type: 'sawtooth', f: 700, f2: 1900, t: 0.08, v: 0.09 }); },
+  whistle() { this.tone({ type: 'sine', f: 1300, f2: 260, t: 0.3, v: 0.1 }); },
+  crumble() { this.noise({ t: 0.35, v: 0.25, f: 700, f2: 150 }); this.tone({ type: 'sine', f: 70, f2: 40, t: 0.3, v: 0.18 }); },
+  blip() { this.tone({ type: 'square', f: 660, f2: 880, t: 0.06, v: 0.08 }); },
+  duck() { if (!this.c) return; const g = this.mus.gain, t = this.c.currentTime, base = this.vm * this.vm * 0.5; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(base * 0.2, t + 0.03); g.linearRampToValueAtTime(base, t + 1.2); },
+  CH: [[55, [220, 261.63, 329.63]], [43.65, [174.61, 220, 261.63]], [49, [196, 246.94, 293.66]], [41.2, [164.81, 207.65, 246.94]]],
+  ARP: [0, 1, 2, 1, 0, 1, 2, 1, 0, 2, 1, 2, 0, 1, 2, 1],
+  SD: 60 / 100 / 4,
+  sched(n, t) {
+    const s = n % 16, [root, ch] = this.CH[Math.floor(n / 16) % 4], d = this.mus;
+    if (s === 0) ch.forEach((f, i) => this.tone({ type: 'sawtooth', f: f / 2 * (1 + i * 0.002), t: this.SD * 16, v: 0.03, when: t, lp: 420, dest: d }));
+    if (s % 4 === 0) this.tone({ type: 'sine', f: 110, f2: 42, t: 0.15, v: 0.28, when: t, dest: d });
+    if (s % 4 === 2) this.noise({ t: 0.03, v: 0.04, f: 7500, type: 'highpass', when: t, dest: d });
+    if (s === 0 || s === 3 || s === 6 || s === 10 || s === 12) this.tone({ type: 'square', f: root * 2, t: 0.18, v: 0.08, when: t, lp: 500, dest: d });
+    this.tone({ type: 'triangle', f: ch[this.ARP[s]] * 2, t: 0.14, v: 0.05, when: t, dest: d });
+  },
+  startMusic() { if (!this.c || this.on) return; this.on = true; this.nextT = this.c.currentTime + 0.06; this.timer = setInterval(() => { if (!this.on) return; while (this.nextT < this.c.currentTime + 0.25) { this.sched(this.n, this.nextT); this.nextT += this.SD; this.n = (this.n + 1) % 64; } }, 40); },
+  stopMusic() { this.on = false; clearInterval(this.timer); this.timer = null; }
+};
+A.vm = store.get('vm', 0.5); A.vs = store.get('vs', 0.8);
+document.addEventListener('pointerdown', () => { A.init(); A.resume(); }, true);
+
+/* ---------- input ---------- */
+const In = { tl: 0, tr: 0, tj: 0, kl: 0, kr: 0, kj: 0, retry: 0 };
+const pads = [...document.querySelectorAll('.cb')];
+function paintPads() { pads.forEach(b => { const k = b.dataset.k; b.classList.toggle('on', !!(k === 'l' ? In.tl || In.kl : k === 'r' ? In.tr || In.kr : In.tj || In.kj)); }); }
+function inClear() { In.tl = In.tr = In.tj = In.kl = In.kr = In.kj = In.retry = 0; paintPads(); }
+function readTouches(e) {
+  let l = 0, r = 0, j = 0;
+  for (const t of e.touches) { const el = document.elementFromPoint(t.clientX, t.clientY), b = el && el.closest && el.closest('.cb'); if (b) { const k = b.dataset.k; if (k === 'l') l = 1; else if (k === 'r') r = 1; else j = 1; } }
+  In.tl = l; In.tr = r; In.tj = j; paintPads();
+}
+const onPad = e => e.target && e.target.closest && e.target.closest('.cb');
+document.addEventListener('touchstart', e => { if (onPad(e)) e.preventDefault(); readTouches(e); A.resume(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (onPad(e)) e.preventDefault(); readTouches(e); }, { passive: false });
+document.addEventListener('touchend', readTouches, { passive: false });
+document.addEventListener('touchcancel', readTouches, { passive: false });
+pads.forEach(b => b.addEventListener('mousedown', e => { const k = b.dataset.k; if (k === 'l') In.tl = 1; else if (k === 'r') In.tr = 1; else In.tj = 1; paintPads(); e.preventDefault(); }));
+window.addEventListener('mouseup', () => { In.tl = In.tr = In.tj = 0; paintPads(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+const maskNow = () => ((In.tl || In.kl) ? 1 : 0) | ((In.tr || In.kr) ? 2 : 0) | ((In.tj || In.kj) ? 4 : 0) | (In.retry ? 8 : 0);
+
+/* ---------- canvas ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false });
+let W = 480;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  const portrait = h > w;
+  W = portrait ? 270 : Math.max(360, Math.min(720, Math.round(VH * w / h)));
+  if (cv.width !== W) cv.width = W; cv.height = VH;
+  const s = Math.min(w / W, h / VH);
+  cv.style.width = W * s + 'px'; cv.style.height = VH * s + 'px'; cv.style.left = (w - W * s) / 2 + 'px'; cv.style.top = (portrait ? 56 : (h - VH * s) / 2) + 'px';
+  checkRot();
+}
+
+/* ---------- game state ---------- */
+const G = { mode: 'menu', run: false, paused: false, level: null, C: null, S: null, log: [], acc: 0, cam: 0, fx: [], meta: null, shake: 0, flash: 0, winT: -1, anim: { run: 0, stp: 0 }, t: 0 };
+function setMode(m) { G.mode = m; document.body.dataset.m = m; checkRot(); }
+const SCREENS = ['home', 'levels', 'create', 'img', 'explore', 'profile', 'settings', 'pause', 'hintShop', 'win', 'pub', 'name', 'imp'];
+let backTo = 'home';
+function show(id) { SCREENS.forEach(s => $(s).classList.remove('show')); if (id) $(id).classList.add('show'); if (TG && TG.BackButton) { try { (id && id !== 'home') ? TG.BackButton.show() : TG.BackButton.hide(); } catch (e) {} } }
+function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2600); }
+function checkRot() { $('rot').classList.remove('show'); }   // portrait is playable; no rotate wall
+
+const FREE_HINTS = 3;
+function hintText() {
+  const S = G.S, px = S.x / K.TILE, ob = G.level.objects;
+  if (S.twist) { const f = ob.find(o => o.t === 'finish'); if (f && f.x > px) return 'The real exit is hidden further right. Keep going.'; }
+  let best = null, bd = 1e9;
+  for (const o of ob) {
+    if (o.t === 'plat' || o.t === 'check' || o.t === 'spring' || o.t === 'twist' || o.t === 'finish') continue;
+    const d = o.x - px + (o.w ? 0 : 0);
+    if (d > -1 && d < 16 && d < bd) { bd = d; best = o; }
+  }
+  if (!best) return 'No trap close. Move right, and watch the floor.';
+  return ({
+    spike: 'Spikes ahead. Jump early, land past them.',
+    pop: 'Safe-looking floor, hidden spikes. They pop when you get close. Jump over the whole stretch.',
+    crumble: 'This floor falls right after you land. Keep moving. Never stop on it.',
+    ghost: 'This ground is fake. Jump across it.',
+    drop: 'Spike hangs overhead. Sprint under it, do not walk.',
+    saw: 'Let the saw pass, then run. Do not rush it.',
+    mplat: 'Wait for the moving platform, jump on, jump off at the far side.',
+    fakedoor: S.twist ? 'Another fake door. Skip it.' : 'This door is a lie, and the level needs you to walk in. The real exit comes after.'
+  })[best.t] || 'Careful.';
+}
+function updHint() {
+  const b = $('bHint'); if (!b) return;
+  const show = G.meta && G.meta.kind !== 'test' && G.mode === 'play';
+  b.style.display = show ? '' : 'none';
+  if (show) { const used = stat(G.meta.id).hints || 0; b.textContent = 'HINT ' + Math.max(0, FREE_HINTS - used) + '/' + FREE_HINTS; }
+}
+function useHint() {
+  if (!G.run || G.paused || G.S.dead || !G.meta || G.meta.kind === 'test') return;
+  const s = stat(G.meta.id), used = s.hints || 0;
+  if (used >= FREE_HINTS) { pauseGame(); show('hintShop'); return; }
+  s.hints = used + 1; saveProg(); updHint();
+  toast('HINT ' + s.hints + '/' + FREE_HINTS + ': ' + hintText()); $('toast').style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').style.display = 'none', 5000);
+}
+function startPlay(level, meta) {
+  const v = K.validateLevel(level);
+  if (!v.ok) { toast('Invalid level: ' + v.errors[0], true); return; }
+  A.init(); A.resume();
+  G.level = v.level; G.C = K.compile(v.level); G.S = K.mkState(G.C); G.S.ev = []; G.log = []; G.acc = 0; G.fx = []; G.meta = meta;
+  G.run = true; G.paused = false; G.shake = 0; G.flash = 0; G.winT = -1; G.anim = { run: 0, stp: 0 };
+  inClear();
+  if (meta.kind !== 'test') { const s = stat(meta.id); s.att++; saveProg(); }
+  setMode(meta.kind === 'test' ? 'test' : 'play'); show(null);
+  $('hName').textContent = G.level.name;
+  G.cam = Math.max(0, Math.min(G.C.w - W, G.S.x - W * 0.4));
+  if (TG && TG.requestFullscreen && !TG.isFullscreen) { try { TG.requestFullscreen(); } catch (e) {} }
+  if (TG && TG.lockOrientation) { try { TG.lockOrientation(); } catch (e) {} }
+  A.startMusic(); updateHud(true); updHint();
+}
+function stopPlay() { G.run = false; G.paused = false; G.winT = -1; A.stopMusic(); inClear(); }
+function pauseGame() { if (!G.run || G.paused) return; G.paused = true; inClear(); A.stopMusic(); $('pQuit').textContent = G.mode === 'test' ? 'Back to editor' : 'Quit'; show('pause'); }
+function resumeGame() { if (!G.run || !G.paused) return; G.paused = false; show(null); A.startMusic(); }
+function restartLevel() { const m = G.meta; show(null); startPlay(G.level, m); }
+function fmt(t) { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+let lastHud = '';
+function updateHud(force) { if (!G.S) return; const s = 'DEATHS ' + G.S.deaths + '   ' + fmt(G.S.total * STEP); if (force || s !== lastHud) { lastHud = s; $('hStat').textContent = s; } }
+
+/* ---------- particles ---------- */
+function burst(x, y) {
+  G.shake = 7; G.flash = 0.55;
+  for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, s = 40 + Math.random() * 190; G.fx.push({ k: 'sq', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, g: 520, life: 0.5 + Math.random() * 0.7, max: 1.2, s: 1 + (Math.random() * 3 | 0), c: i % 3 === 0 ? RED : FG }); }
+  for (let i = 0; i < 7; i++) { const a = -1.57 + (Math.random() - 0.5) * 2.4, s = 80 + Math.random() * 130; G.fx.push({ k: 'ln', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: 600, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 18, len: 3 + Math.random() * 3, life: 1.5, max: 1.5 }); }
+  G.fx.push({ k: 'head', x, y: y - 6, vx: (Math.random() - 0.5) * 90, vy: -170, g: 600, life: 1.5, max: 1.5 });
+  G.fx.push({ k: 'ring', x, y, r: 3, vr: 190, life: 0.35, max: 0.35 });
+}
+function dust(x, y, n) { for (let i = 0; i < n; i++) G.fx.push({ k: 'sq', x: x + (Math.random() - 0.5) * 6, y: y - 1, vx: (Math.random() - 0.5) * 40, vy: -8 - Math.random() * 20, g: 30, life: 0.3 + Math.random() * 0.2, max: 0.5, s: 1, c: '#777' }); }
+function updFx(dt) {
+  for (let i = G.fx.length - 1; i >= 0; i--) {
+    const q = G.fx[i]; q.life -= dt; if (q.life <= 0) { G.fx[i] = G.fx[G.fx.length - 1]; G.fx.pop(); continue; }
+    if (q.k === 'ring') { q.r += q.vr * dt; continue; }
+    q.vy += (q.g || 0) * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.k === 'ln') q.rot += q.vr * dt;
+  }
+}
+
+/* ---------- sim loop ---------- */
+function handleEvents() {
+  const S = G.S, ev = S.ev;
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    if (e === 'jump') { A.jump(); dust(S.x, S.y, 3); }
+    else if (e === 'land') { A.land(300); dust(S.x, S.y, 4); }
+    else if (e === 'spring') A.spring();
+    else if (e === 'pop') A.pop();
+    else if (e === 'drop') A.whistle();
+    else if (e === 'crumble') A.crumble();
+    else if (e === 'twist') toast('Plot twist. The real exit is elsewhere.');
+    else if (e === 'check') { A.check(); toast('Checkpoint'); }
+    else if (e.startsWith('die:')) {
+      burst(S.dx, S.dy - 12); A.die(); A.duck();
+      toast(({ spike: 'Impaled', saw: 'Sliced', fall: 'Gravity wins', drop: 'Should have looked up', fake: 'The door lied. Plot twist.' })[e.slice(4)] || 'Dead', true);
+      if (G.meta.kind !== 'test') { stat(G.meta.id).die++; saveProg(); }
+    }
+    else if (e === 'win') onWin();
+  }
+  ev.length = 0;
+}
+function update(dt) {
+  G.t += dt;
+  if (G.run && !G.paused) {
+    G.acc += dt; let n = 0; const S = G.S;
+    while (G.acc >= STEP && n < 8 && !S.done) {
+      const m = maskNow(); K.step(G.C, S, m); K.rlePush(G.log, m); In.retry = 0;
+      G.acc -= STEP; n++;
+      if (S.ev.length) handleEvents();
+    }
+    if (n === 8) G.acc = 0;
+    if (S.g && !S.dead && Math.abs(S.vx) > 25) { G.anim.run += Math.abs(S.vx) * dt * (Math.PI / 20); G.anim.stp += Math.abs(S.vx) * dt; if (G.anim.stp >= 20) { G.anim.stp -= 20; A.step(); } }
+    const tx = Math.max(0, Math.min(G.C.w - W, S.x - W * 0.4 + S.face * 10));
+    G.cam += (tx - G.cam) * (1 - Math.exp(-8 * dt));
+    updateHud();
+  }
+  if (!G.paused) updFx(dt);
+  G.shake = Math.max(0, G.shake - dt * 20); G.flash = Math.max(0, G.flash - dt * 4);
+  if (G.winT >= 0) { G.winT += dt; if (G.winT > 0.7 && !G.winOpen) { G.winOpen = true; openWin(); } }
+}
+
+let winInfo = null;
+function onWin() {
+  const S = G.S, secs = S.total * STEP; G.run = false; G.winT = 0; G.winOpen = false; A.win(); inClear();
+  winInfo = { secs, deaths: S.deaths };
+  if (G.meta.kind === 'test') {
+    E.verified = { sig: K.signature(G.level), log: G.log.map(a => a.slice()), ticks: S.total, deaths: S.deaths };
+  } else { const s = stat(G.meta.id); s.comp++; if (!s.best || secs < s.best) s.best = secs; saveProg(); }
+}
+function openWin() {
+  const test = G.meta.kind === 'test', official = G.meta.kind === 'official', idx = official ? OFFICIAL.findIndex(l => l.id === G.meta.id) : -1;
+  $('wStats').textContent = fmt(winInfo.secs) + '  /  ' + winInfo.deaths + ' deaths';
+  $('wNote').textContent = test ? 'Verified by replaying your run. You can publish this level now.' : '';
+  $('wNext').style.display = (official && idx >= 0 && idx < OFFICIAL.length - 1) ? 'block' : 'none';
+  $('wQuit').textContent = test ? 'Back to editor' : 'Back';
+  show('win');
+}
+
+/* ---------- rendering ---------- */
+function block(x, y, w, h, mover) {
+  x = Math.round(x); y = Math.round(y);
+  const bot = Math.min(y + h, VH + 40);
+  ctx.fillStyle = mover ? '#1b1b1b' : '#101010'; ctx.fillRect(x, y, w, bot - y);
+  ctx.fillStyle = '#1c1c1c'; for (let yy = y + TILE; yy < bot; yy += TILE) ctx.fillRect(x, yy, w, 1);
+  ctx.fillStyle = DIM; ctx.fillRect(x, y, 1, bot - y); ctx.fillRect(x + w - 1, y, 1, bot - y);
+  ctx.fillStyle = FG; ctx.fillRect(x, y, w, 2);
+  if (mover) { ctx.fillStyle = RED; ctx.fillRect(x, y + h - 2, w, 2); }
+}
+function spikes(s) {
+  const up = s.d === 'u', base = up ? s.y + 8 : s.y;
+  ctx.fillStyle = FG;
+  for (let x = s.x; x < s.x + s.w; x += 8) { ctx.beginPath(); if (up) { ctx.moveTo(x, base); ctx.lineTo(x + 4, base - 10); ctx.lineTo(x + 8, base); } else { ctx.moveTo(x, base); ctx.lineTo(x + 4, base + 10); ctx.lineTo(x + 8, base); } ctx.closePath(); ctx.fill(); }
+}
+function saw(cx, cy, t) {
+  ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); ctx.rotate(t * 6); ctx.fillStyle = RED; ctx.beginPath();
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = i % 2 ? 5 : 7.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  ctx.closePath(); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 2, 0, 6.283); ctx.fill(); ctx.restore();
+}
+function spring(s) { ctx.fillStyle = FG; ctx.fillRect(s.x + 2, s.y + 4, 10, 2); ctx.fillRect(s.x + 3, s.y + 2, 1, 2); ctx.fillRect(s.x + 7, s.y + 2, 1, 2); ctx.fillRect(s.x + 10, s.y + 2, 1, 2); ctx.fillStyle = RED; ctx.fillRect(s.x, s.y, 14, 2); }
+function flag(c, active) { const x = Math.round(c.fx), top = Math.round(c.fy) - 32; ctx.fillStyle = active ? FG : '#6a6a6a'; ctx.fillRect(x, top, 1, 32); ctx.beginPath(); ctx.moveTo(x + 1, top); ctx.lineTo(x + 10, top + 4); ctx.lineTo(x + 1, top + 8); ctx.closePath(); ctx.fill(); }
+function door(f, t, glow) {
+  const x = Math.round(f.x), y = Math.round(f.y), p = 0.5 + 0.5 * Math.sin(t * 3);
+  if (glow) { ctx.strokeStyle = 'rgba(242,242,242,' + (0.15 + 0.2 * p) + ')'; ctx.lineWidth = 1; ctx.strokeRect(x - 3.5, y - 3.5, f.w + 7, f.h + 7); }
+  ctx.fillStyle = FG; ctx.fillRect(x, y, f.w, f.h); ctx.fillStyle = '#000'; ctx.fillRect(x + f.w - 4, y + 16, 2, 2);
+}
+function drawWorld(C, S, tick, ed, t) {
+  ctx.fillStyle = '#0a0102'; ctx.fillRect(-64, VH, C.w + 128, 200);
+  ctx.fillStyle = RED; ctx.fillRect(-64, VH + 18, C.w + 128, 1);
+  for (const r of C.solids) block(r.x, r.y, r.w, r.h, false);
+  for (const m of C.movers) {
+    const p = ed ? { x: m.x, y: m.y } : K.moverPos(m, tick);
+    if (ed && m.P) { ctx.globalAlpha = 0.3; block(m.x + m.dx, m.y + m.dy, m.w, m.h, true); ctx.globalAlpha = 1; ctx.fillStyle = DIM; ctx.fillRect(m.x + m.w / 2, m.y + 7, m.dx, 1); ctx.fillRect(m.x + m.w / 2 + m.dx, m.y + 7, 1, m.dy); }
+    block(p.x, p.y, m.w, m.h, true);
+  }
+  for (const g of C.ghosts) {
+    if (ed) { ctx.globalAlpha = 0.55; block(g.x, g.y, g.w, g.h, false); ctx.globalAlpha = 1; ctx.strokeStyle = RED; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(g.x + 0.5, g.y + 0.5, g.w - 1, g.h - 1); ctx.setLineDash([]); }
+    else block(g.x, g.y, g.w, g.h, false);
+  }
+  C.crumbles.forEach((c, j) => {
+    let x = c.x, y = c.y, a = 1;
+    if (!ed && S) { const cr = S.cr[j]; if (cr >= 0) { const age = tick - cr; if (age >= K.CR_T) { const k = (age - K.CR_T) / 120; y += 450 * k * k; a = Math.max(0, 1 - k * 2.5); } else x += (age % 4 < 2 ? -1 : 1); } }
+    if (a > 0) { ctx.globalAlpha = a; block(x, y, c.w, c.h, false); ctx.globalAlpha = 1; }
+    if (ed) { ctx.strokeStyle = RED; ctx.lineWidth = 1; ctx.setLineDash([2, 2]); ctx.strokeRect(c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1); ctx.setLineDash([]); }
+  });
+  C.pops.forEach((p, i) => {
+    if (ed) { ctx.globalAlpha = 0.4; spikes({ x: p.x, y: p.y, w: p.w, d: 'u' }); ctx.globalAlpha = 1; return; }
+    if (S && S.pp[i] >= 0 && tick - S.pp[i] >= 3) spikes({ x: p.x, y: p.y, w: p.w, d: 'u' });
+  });
+  C.drops.forEach((d, i) => {
+    const y = (!ed && S && S.dp[i] >= 0) ? K.dropY(d, tick - S.dp[i]) : d.y0;
+    ctx.fillStyle = FG; ctx.beginPath(); ctx.moveTo(d.x - 1, y); ctx.lineTo(d.x + d.w + 1, y); ctx.lineTo(d.cx, y + d.h + 2); ctx.closePath(); ctx.fill();
+  });
+  for (const f of C.fakes) { if (ed) ctx.globalAlpha = 0.7; door(f, t, false); ctx.globalAlpha = 1; if (ed) { ctx.fillStyle = RED; ctx.fillRect(f.x + 4, f.y + 4, 4, 4); } }
+  for (const s of C.spikes) spikes(s);
+  for (const s of C.springs) spring(s);
+  C.checks.forEach((c, i) => flag(c, ed ? true : i <= S.cpi));
+  for (const m of C.saws) {
+    if (ed && m.P) { ctx.globalAlpha = 0.3; saw(m.x + m.dx, m.y + m.dy, t); ctx.globalAlpha = 1; ctx.fillStyle = DIM; ctx.fillRect(m.x, m.y, m.dx, 1); ctx.fillRect(m.x + m.dx, m.y, 1, m.dy); }
+    const p = ed ? { x: m.x, y: m.y } : K.moverPos(m, tick); saw(p.x, p.y, t);
+  }
+  if (C.finish && (!C.finish.hid || ed || (S && S.twist))) { if (ed && C.finish.hid) ctx.globalAlpha = 0.6; door(C.finish, t, true); ctx.globalAlpha = 1; }
+  if (ed && C.twistCp) { ctx.fillStyle = RED; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TWIST', C.twistCp.x, C.twistCp.y - 26); ctx.fillRect(C.twistCp.x - 1, C.twistCp.y - 22, 2, 22); }
+}
+/* stickman */
+function pl(x0, y0, x1, y1) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx - dy;
+  for (;;) { ctx.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 > -dy) { e -= dy; x0 += sx; } if (e2 < dx) { e += dx; y0 += sy; } }
+}
+function disc(cx, cy, r) { cx = Math.round(cx); cy = Math.round(cy); for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1) ctx.fillRect(cx + x, cy + y, 1, 1); }
+function ik(hx, hy, fx, fy, l, dir) {
+  let dx = fx - hx, dy = fy - hy, d = Math.hypot(dx, dy) || 0.001; const m = 2 * l - 0.05;
+  if (d > m) { const k = m / d; fx = hx + dx * k; fy = hy + dy * k; dx *= k; dy *= k; d = m; }
+  const h = Math.sqrt(Math.max(0, l * l - d * d / 4));
+  return [(hx + fx) / 2 + (dy / d) * dir * h, (hy + fy) / 2 + (-dx / d) * dir * h, fx, fy];
+}
+function stick(px, py, face, st, ph, t) {
+  let bob = 0, lean = 0, fl, fr, hl, hr;
+  if (st === 'idle') bob = -(Math.sin(t * 2.6) * 0.5 + 0.5) * 0.9;
+  if (st === 'run') { lean = 2; bob = -Math.abs(Math.sin(ph)) * 1.5; }
+  if (st === 'jump') lean = 1;
+  const hip = [0, -11 + bob], neck = [lean, -18.5 + bob], Sh = [lean * 0.9, -17 + bob], head = [lean + 0.5, -21.5 + bob];
+  if (st === 'idle') { fl = [-2.5, 0]; fr = [2.5, 0]; const w = Math.sin(t * 2.6) * 0.6; hl = [Sh[0] - 3.5, Sh[1] + 7 + w]; hr = [Sh[0] + 3.5, Sh[1] + 7 - w]; }
+  else if (st === 'run') { fl = [Math.sin(ph) * 6.5, -Math.max(0, Math.cos(ph)) * 5]; fr = [-Math.sin(ph) * 6.5, -Math.max(0, -Math.cos(ph)) * 5]; hl = [Sh[0] - Math.sin(ph) * 5.5, Sh[1] + 5.5]; hr = [Sh[0] + Math.sin(ph) * 5.5, Sh[1] + 5.5]; }
+  else if (st === 'jump') { fl = [3.5, -6]; fr = [-2.5, -3]; hl = [Sh[0] + 5, Sh[1] - 5]; hr = [Sh[0] - 3, Sh[1] - 6]; }
+  else { const w = Math.sin(t * 22) * 1.6; fl = [4, -3]; fr = [-3.5, -6]; hl = [Sh[0] + 6.5, Sh[1] - 4 + w]; hr = [Sh[0] - 6.5, Sh[1] - 3 - w]; }
+  const L1 = ik(hip[0], hip[1], fl[0], fl[1], 5.7, 1), L2 = ik(hip[0], hip[1], fr[0], fr[1], 5.7, 1), A1 = ik(Sh[0], Sh[1], hl[0], hl[1], 4.4, -1), A2 = ik(Sh[0], Sh[1], hr[0], hr[1], 4.4, -1);
+  const segs = [[neck[0], neck[1], hip[0], hip[1]], [hip[0], hip[1], L1[0], L1[1]], [L1[0], L1[1], L1[2], L1[3]], [hip[0], hip[1], L2[0], L2[1]], [L2[0], L2[1], L2[2], L2[3]], [Sh[0], Sh[1], A1[0], A1[1]], [A1[0], A1[1], A1[2], A1[3]], [Sh[0], Sh[1], A2[0], A2[1]], [A2[0], A2[1], A2[2], A2[3]]];
+  ctx.fillStyle = FG;
+  for (const s of segs) pl(px + face * s[0], py + s[1], px + face * s[2], py + s[3]);
+  disc(px + face * head[0], py + head[1], 3);
+}
+function drawFx() {
+  for (const q of G.fx) {
+    const a = Math.max(0, q.life / q.max);
+    if (q.k === 'sq') { ctx.fillStyle = q.c; ctx.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s); }
+    else if (q.k === 'ring') { ctx.globalAlpha = a; ctx.strokeStyle = RED; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; }
+    else if (q.k === 'ln') { const dx = Math.cos(q.rot) * q.len, dy = Math.sin(q.rot) * q.len; ctx.fillStyle = FG; pl(q.x - dx, q.y - dy, q.x + dx, q.y + dy); }
+    else if (q.k === 'head') { ctx.fillStyle = FG; disc(q.x, q.y, 3); }
+  }
+}
+function renderPlay() {
+  const S = G.S, C = G.C, cx = Math.round(G.cam);
+  const sx = Math.round((Math.random() - 0.5) * G.shake * 2), sy = Math.round((Math.random() - 0.5) * G.shake * 2);
+  ctx.save(); ctx.translate(-cx + sx, sy);
+  // faint parallax ticks for depth
+  ctx.fillStyle = '#0d0d0d'; for (let x = -((cx * 0.5) % 64); x < W + 64; x += 64) ctx.fillRect(Math.round(cx + x), 0, 1, VH);
+  drawWorld(C, S, S.tick, false, G.t);
+  if (!S.dead && !(S.done && G.winT > 0.3)) { const st = !S.g ? (S.vy < 0 ? 'jump' : 'fall') : (Math.abs(S.vx) > 15 ? 'run' : 'idle'); stick(S.x, S.y, S.face, st, G.anim.run, G.t); }
+  drawFx(); ctx.restore();
+  if (S.dead) { ctx.fillStyle = 'rgba(212,31,45,' + 0.1 + ')'; ctx.fillRect(0, 0, W, VH); if (S.dead > K.RETRY_MIN) { ctx.fillStyle = FG; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('TAP TO RETRY', W / 2, VH / 2 + 30); } }
+  if (G.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.5, G.flash * 0.5) + ')'; ctx.fillRect(0, 0, W, VH); }
+}
+
+/* ---------- editor ---------- */
+const E = { level: null, C: null, id: null, tool: 'select', sel: null, zoom: 1.4, px: 50, py: 0, undo: [], redo: [], ptr: new Map(), drag: null, pinch: null, img: null, imgEl: null, verified: null, spikeD: 'u' };
+const TOOLS = [['select', 'SELECT'], ['plat', 'BLOCK'], ['spike', 'SPIKE'], ['mplat', 'MOVER'], ['saw', 'SAW'], ['spring', 'SPRING'], ['check', 'CHKPT'], ['finish', 'FINISH'], ['spawn', 'START'], ['crumble', 'CRUMBLE'], ['ghost', 'GHOST'], ['pop', 'HIDDEN SPIKE'], ['drop', 'FALLING SPIKE'], ['fakedoor', 'FAKE DOOR'], ['twist', 'TWIST'], ['erase', 'ERASE'], ['pan', 'PAN']];
+const PARAMS = {
+  plat: [['w', 'W', 1, 60], ['h', 'H', 1, 17]], spike: [['w', 'W', 1, 30]],
+  mplat: [['w', 'W', 1, 20], ['dx', 'DX', -40, 40], ['dy', 'DY', -16, 16], ['s', 'SPD', 1, 4]],
+  saw: [['dx', 'DX', -40, 40], ['dy', 'DY', -16, 16], ['s', 'SPD', 1, 4]],
+  crumble: [['w', 'W', 1, 20]], ghost: [['w', 'W', 1, 20]], pop: [['w', 'W', 1, 10], ['r', 'RANGE', 1, 8]]
+};
+const HINT = { select: 'Tap to select. Drag to move.', plat: 'Drag to draw a block.', spike: 'Drag to draw spikes.', mplat: 'Drag to draw a moving platform.', saw: 'Tap to place a saw.', spring: 'Tap to place a spring.', check: 'Tap to place a checkpoint.', finish: 'Tap to place the finish. Use HIDDEN for a twist exit.', crumble: 'Drag: floor that falls 0.2s after you land.', ghost: 'Drag: looks solid, is not.', pop: 'Drag: spikes that pop up when you get close.', drop: 'Tap: ceiling spike that falls when you pass.', fakedoor: 'Tap: a door that kills.', twist: 'Tap: where you respawn after the fake door.', spawn: 'Tap to set the start point.', erase: 'Tap an object to delete it.', pan: 'Drag to pan. Two fingers pan and zoom.' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const blank = () => ({ v: 1, name: 'UNTITLED', w: 60, spawn: { x: 2, y: 13 }, objects: [{ t: 'plat', x: 0, y: 14, w: 60, h: 3 }, { t: 'finish', x: 56, y: 13 }] });
+const snap = () => JSON.stringify({ w: E.level.w, spawn: E.level.spawn, objects: E.level.objects });
+function touchLvl() { E.C = K.compile(E.level); }
+function pushUndo() { E.undo.push(snap()); if (E.undo.length > 100) E.undo.shift(); E.redo.length = 0; }
+function applySnap(s) { const o = JSON.parse(s); E.level.w = o.w; E.level.spawn = o.spawn; E.level.objects = o.objects; E.sel = null; touchLvl(); renderCtx(); }
+function objValid(o) { return K.validateObject(E.level.w, o); }
+function bbox(o) { switch (o.t) { case 'plat': return [o.x, o.y, o.w, o.h]; case 'spike': case 'mplat': case 'crumble': case 'ghost': case 'pop': return [o.x, o.y, o.w, 1]; case 'check': case 'finish': case 'fakedoor': case 'twist': return [o.x, o.y - 1, 1, 2]; default: return [o.x, o.y, 1, 1]; } }
+function pick(tx, ty) {
+  const sp = E.level.spawn; if (tx === sp.x && (ty === sp.y || ty === sp.y - 1)) return 'spawn';
+  for (let i = E.level.objects.length - 1; i >= 0; i--) { const b = bbox(E.level.objects[i]); if (tx >= b[0] && tx < b[0] + b[2] && ty >= b[1] && ty < b[1] + b[3]) return i; }
+  return null;
+}
+function openEditor(o) {
+  E.level = JSON.parse(JSON.stringify(o.level || blank())); E.id = o.draftId || newId(); E.img = o.img || null; E.imgEl = null;
+  if (E.img) { const im = new Image(); im.onload = () => { E.imgEl = im; }; im.src = E.img; }
+  E.undo = []; E.redo = []; E.sel = null; E.tool = 'select'; E.verified = null; E.drag = null; E.pinch = null; E.ptr.clear();
+  E.zoom = 0.9; E.px = 58; E.py = Math.round((VH - VH * E.zoom) / 2) + 8;
+  touchLvl(); buildTools(); renderCtx(); stopPlay(); setMode('edit'); show(null);
+  if (o.note) toast(o.note);
+}
+function buildTools() {
+  const box = $('etools'); box.innerHTML = '';
+  for (const [id, label] of TOOLS) { const b = document.createElement('button'); b.className = 'ib' + (id === E.tool ? ' on' : ''); b.textContent = label; b.onclick = () => { E.tool = id; if (id !== 'select') E.sel = null; buildTools(); renderCtx(); }; box.appendChild(b); }
+}
+function renderCtx() {
+  const box = $('ectx'); box.innerHTML = '';
+  const mk = (txt, fn) => { const b = document.createElement('button'); b.className = 'ib'; b.textContent = txt; b.onclick = fn; return b; };
+  const o = typeof E.sel === 'number' ? E.level.objects[E.sel] : null;
+  if (E.sel === 'spawn') { const s = document.createElement('div'); s.className = 'grp'; s.innerHTML = '<span>START</span>'; box.appendChild(s); return; }
+  if (!o) {
+    if (E.tool === 'spike') { const g = document.createElement('div'); g.className = 'grp'; const sp = document.createElement('span'); sp.textContent = 'DIR ' + (E.spikeD === 'u' ? 'UP' : 'DOWN'); g.appendChild(sp); g.appendChild(mk('FLIP', () => { E.spikeD = E.spikeD === 'u' ? 'd' : 'u'; renderCtx(); })); box.appendChild(g); return; }
+    const g = document.createElement('div'); g.className = 'grp'; g.innerHTML = '<span style="min-width:0;padding:0 10px"></span>'; g.firstChild.textContent = HINT[E.tool]; box.appendChild(g); return;
+  }
+  for (const [key, label, lo, hi] of (PARAMS[o.t] || [])) {
+    const g = document.createElement('div'); g.className = 'grp'; const sp = document.createElement('span'); sp.textContent = label + ' ' + o[key];
+    g.appendChild(mk('-', () => chg(o, key, -1, lo, hi))); g.appendChild(sp); g.appendChild(mk('+', () => chg(o, key, 1, lo, hi))); box.appendChild(g);
+  }
+  if (o.t === 'finish') { const g = document.createElement('div'); g.className = 'grp'; g.appendChild(mk('HIDDEN: ' + (o.hid ? 'ON' : 'OFF'), () => { pushUndo(); o.hid = o.hid ? 0 : 1; touchLvl(); renderCtx(); })); box.appendChild(g); }
+  if (o.t === 'spike') { const g = document.createElement('div'); g.className = 'grp'; g.appendChild(mk('FLIP', () => { pushUndo(); o.d = o.d === 'u' ? 'd' : 'u'; touchLvl(); })); box.appendChild(g); }
+  const g = document.createElement('div'); g.className = 'grp'; g.appendChild(mk('DELETE', () => { pushUndo(); E.level.objects.splice(E.sel, 1); E.sel = null; touchLvl(); renderCtx(); })); box.appendChild(g);
+}
+function chg(o, key, d, lo, hi) {
+  const old = o[key], nv = clamp(old + d, lo, hi); if (nv === old) return;
+  const prevSnap = snap(); o[key] = nv;
+  if (!objValid(o)) { o[key] = old; toast('Out of bounds', true); return; }
+  E.undo.push(prevSnap); E.redo.length = 0; touchLvl(); renderCtx();
+}
+function lpos(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+const w2t = (lx, ly) => [Math.floor((lx - E.px) / E.zoom / TILE), Math.floor((ly - E.py) / E.zoom / TILE)];
+function makeObj(tool, d) {
+  const x0 = Math.min(d.sx, d.cx), y0 = Math.min(d.sy, d.cy), w = Math.abs(d.cx - d.sx) + 1, h = Math.abs(d.cy - d.sy) + 1;
+  switch (tool) {
+    case 'plat': return { t: 'plat', x: x0, y: y0, w: (w === 1 && h === 1) ? 3 : w, h };
+    case 'spike': return { t: 'spike', x: x0, y: d.sy, w, d: E.spikeD };
+    case 'mplat': return { t: 'mplat', x: x0, y: d.sy, w: w === 1 ? 3 : w, dx: 4, dy: 0, s: 2 };
+    case 'saw': return { t: 'saw', x: d.cx, y: d.cy, dx: 0, dy: 0, s: 2 };
+    case 'spring': return { t: 'spring', x: d.cx, y: d.cy };
+    case 'check': return { t: 'check', x: d.cx, y: d.cy };
+    case 'finish': return { t: 'finish', x: d.cx, y: d.cy, hid: 0 };
+    case 'crumble': return { t: 'crumble', x: x0, y: d.sy, w };
+    case 'ghost': return { t: 'ghost', x: x0, y: d.sy, w };
+    case 'pop': return { t: 'pop', x: x0, y: d.sy, w: Math.min(w, 10), r: 2 };
+    case 'drop': return { t: 'drop', x: d.cx, y: d.cy };
+    case 'fakedoor': return { t: 'fakedoor', x: d.cx, y: d.cy };
+    case 'twist': return { t: 'twist', x: d.cx, y: d.cy };
+  }
+  return null;
+}
+cv.addEventListener('pointerdown', e => {
+  if (G.mode !== 'edit') { if (G.run && !G.paused) In.retry = 1; return; }
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  const p = lpos(e); E.ptr.set(e.pointerId, p);
+  if (E.ptr.size === 2) { const [a, b] = [...E.ptr.values()]; E.drag = null; E.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: E.zoom, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, px: E.px, py: E.py }; return; }
+  if (E.ptr.size > 2) return;
+  const [tx, ty] = w2t(p[0], p[1]);
+  if (E.tool === 'pan') { E.drag = { k: 'pan', last: p }; return; }
+  if (E.tool === 'select') { const h = pick(tx, ty); E.sel = h; renderCtx(); if (h !== null) E.drag = { k: 'move', sx: tx, sy: ty, orig: h === 'spawn' ? { ...E.level.spawn } : { ...E.level.objects[h] }, moved: false }; return; }
+  if (E.tool === 'erase') { const h = pick(tx, ty); if (typeof h === 'number') { pushUndo(); E.level.objects.splice(h, 1); touchLvl(); } return; }
+  if (E.tool === 'spawn') { pushUndo(); E.level.spawn = { x: clamp(tx, 0, E.level.w - 1), y: clamp(ty, 0, ROWS - 1) }; touchLvl(); return; }
+  E.drag = { k: 'place', sx: clamp(tx, 0, E.level.w - 1), sy: clamp(ty, 0, ROWS - 1), cx: clamp(tx, 0, E.level.w - 1), cy: clamp(ty, 0, ROWS - 1) };
+});
+cv.addEventListener('pointermove', e => {
+  if (G.mode !== 'edit' || !E.ptr.has(e.pointerId)) return;
+  const p = lpos(e); E.ptr.set(e.pointerId, p);
+  if (E.pinch && E.ptr.size === 2) {
+    const [a, b] = [...E.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+    const z = clamp(E.pinch.z * d / E.pinch.d, 0.5, 3), wx = (E.pinch.cx - E.pinch.px) / E.pinch.z, wy = (E.pinch.cy - E.pinch.py) / E.pinch.z;
+    E.zoom = z; E.px = cx - wx * z; E.py = cy - wy * z; return;
+  }
+  const dr = E.drag; if (!dr) return;
+  const [tx, ty] = w2t(p[0], p[1]);
+  if (dr.k === 'pan') { E.px += p[0] - dr.last[0]; E.py += p[1] - dr.last[1]; dr.last = p; }
+  else if (dr.k === 'place') { dr.cx = clamp(tx, 0, E.level.w - 1); dr.cy = clamp(ty, 0, ROWS - 1); }
+  else if (dr.k === 'move') {
+    const dx = tx - dr.sx, dy = ty - dr.sy; if (!dx && !dy && !dr.moved) return;
+    if (!dr.moved) { pushUndo(); dr.moved = true; }
+    if (E.sel === 'spawn') E.level.spawn = { x: clamp(dr.orig.x + dx, 0, E.level.w - 1), y: clamp(dr.orig.y + dy, 0, ROWS - 1) };
+    else { const o = E.level.objects[E.sel], n = Object.assign({}, dr.orig, { x: dr.orig.x + dx, y: dr.orig.y + dy }); if (objValid(n)) { o.x = n.x; o.y = n.y; } }
+    touchLvl();
+  }
+});
+function ptrEnd(e) {
+  if (G.mode !== 'edit') return;
+  E.ptr.delete(e.pointerId); if (E.ptr.size < 2) E.pinch = null;
+  const dr = E.drag; if (!dr || E.ptr.size) return; E.drag = null;
+  if (dr.k === 'place') {
+    const o = makeObj(E.tool, dr);
+    if (!o || !objValid(o)) { toast('Out of bounds', true); return; }
+    pushUndo();
+    if (o.t === 'finish') E.level.objects = E.level.objects.filter(q => q.t !== 'finish');
+    if (o.t === 'twist') E.level.objects = E.level.objects.filter(q => q.t !== 'twist');
+    if (o.t === 'check' && E.level.objects.filter(q => q.t === 'check').length >= 8) { toast('Max 8 checkpoints', true); E.undo.pop(); return; }
+    E.level.objects.push(o); E.sel = E.level.objects.length - 1; touchLvl(); renderCtx();
+  } else if (dr.k === 'move') renderCtx();
+}
+cv.addEventListener('pointerup', ptrEnd); cv.addEventListener('pointercancel', ptrEnd);
+cv.addEventListener('wheel', e => { if (G.mode !== 'edit') return; e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, lpos(e)); }, { passive: false });
+function zoomBy(f, c) { c = c || [W / 2, VH / 2]; const z = clamp(E.zoom * f, 0.5, 3), wx = (c[0] - E.px) / E.zoom, wy = (c[1] - E.py) / E.zoom; E.zoom = z; E.px = c[0] - wx * z; E.py = c[1] - wy * z; }
+function undo() { if (!E.undo.length) return; E.redo.push(snap()); applySnap(E.undo.pop()); }
+function redo() { if (!E.redo.length) return; E.undo.push(snap()); applySnap(E.redo.pop()); }
+function saveDraft(silent) {
+  if (!E.level) return;
+  const entry = { id: E.id, level: E.level, updated: Date.now(), img: E.img }, i = drafts.findIndex(d => d.id === E.id);
+  if (i >= 0) drafts[i] = entry; else drafts.push(entry);
+  if (!store.set('drafts', drafts)) { entry.img = null; if (!store.set('drafts', drafts)) { toast('Storage full', true); return; } }
+  if (!silent) toast('Draft saved');
+}
+function checkLevel() {
+  const v = K.validateLevel(E.level); if (!v.ok) { toast(v.errors[0], true); return null; }
+  const s = K.structuralChecks(v.level); if (s.length) { toast(s[0], true); return null; }
+  return v.level;
+}
+function renderEditor() {
+  const C = E.C; ctx.save(); ctx.translate(E.px, E.py); ctx.scale(E.zoom, E.zoom);
+  const lw = E.level.w * TILE;
+  ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, lw, VH);
+  if (E.imgEl) { const s = Math.min(lw / E.imgEl.width, VH / E.imgEl.height); ctx.globalAlpha = 0.35; ctx.drawImage(E.imgEl, 0, 0, E.imgEl.width * s, E.imgEl.height * s); ctx.globalAlpha = 1; }
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'; for (let x = 0; x <= lw; x += TILE) ctx.fillRect(x, 0, 1 / E.zoom, VH); for (let y = 0; y <= VH; y += TILE) ctx.fillRect(0, y, lw, 1 / E.zoom);
+  ctx.strokeStyle = RED; ctx.lineWidth = 1 / E.zoom; ctx.strokeRect(0, 0, lw, VH);
+  drawWorld(C, null, 0, true, G.t);
+  const sp = E.level.spawn; ctx.globalAlpha = 0.8; stick((sp.x + 0.5) * TILE, (sp.y + 1) * TILE, 1, 'idle', 0, G.t); ctx.globalAlpha = 1;
+  ctx.strokeStyle = RED; ctx.lineWidth = 1.5 / E.zoom;
+  if (E.sel === 'spawn') ctx.strokeRect(sp.x * TILE, (sp.y - 1) * TILE, TILE, 2 * TILE);
+  else if (typeof E.sel === 'number' && E.level.objects[E.sel]) { const b = bbox(E.level.objects[E.sel]); ctx.strokeRect(b[0] * TILE - 1, b[1] * TILE - 1, b[2] * TILE + 2, b[3] * TILE + 2); }
+  const dr = E.drag; if (dr && dr.k === 'place') { const o = makeObj(E.tool, dr); if (o) { const b = bbox(o); ctx.strokeStyle = FG; ctx.setLineDash([3, 3]); ctx.strokeRect(b[0] * TILE, b[1] * TILE, b[2] * TILE, b[3] * TILE); ctx.setLineDash([]); } }
+  ctx.restore();
+}
+$('eBack').onclick = () => { saveDraft(true); stopPlay(); setMode('menu'); show('create'); renderCreate(); };
+$('eUndo').onclick = undo; $('eRedo').onclick = redo;
+$('eZm').onclick = () => zoomBy(1 / 1.25); $('eZp').onclick = () => zoomBy(1.25);
+$('eSave').onclick = () => saveDraft(false);
+$('eTest').onclick = () => { const l = checkLevel(); if (!l) return; saveDraft(true); startPlay(l, { kind: 'test', id: 'test' }); };
+$('eLvl').onclick = () => { $('nmIn').value = E.level.name; $('wTxt').textContent = E.level.w; show('name'); };
+$('nmOk').onclick = () => { const n = $('nmIn').value.replace(/[<>]/g, '').trim().slice(0, 24); if (n) E.level.name = n; show(null); };
+function setW(d) { const w = clamp(E.level.w + d, 20, 200), old = E.level.w; E.level.w = w; if (!K.validateLevel(Object.assign({}, E.level, { name: E.level.name || 'x' })).ok && w < old) { E.level.w = old; toast('Objects in the way', true); return; } pushUndoW(old); touchLvl(); $('wTxt').textContent = E.level.w; }
+function pushUndoW(old) { const s = JSON.parse(snap()); s.w = old; E.undo.push(JSON.stringify(s)); E.redo.length = 0; }
+$('wMinus').onclick = () => setW(-10); $('wPlus').onclick = () => setW(10);
+$('ePub').onclick = () => {
+  const l = checkLevel(); if (!l) return;
+  if (!E.verified || E.verified.sig !== K.signature(l)) { toast('Clear your level in TEST first', true); return; }
+  $('pubName').value = l.name; $('pubNote').textContent = 'Your verified clear is attached. This saves the level on this device. Uploading to the community needs the backend, which is not connected.'; show('pub');
+};
+$('pubCancel').onclick = () => show(null);
+$('pubGo').onclick = () => {
+  const l = checkLevel(); if (!l) return;
+  const name = $('pubName').value.replace(/[<>]/g, '').trim().slice(0, 24) || l.name; E.level.name = name;
+  const id = newId(); const lv = Object.assign({}, l, { name, id, author: tgUser ? (tgUser.username || tgUser.first_name || 'you') : 'you' });
+  lib.push({ id, level: lv, created: Date.now(), src: 'mine', verified: { ticks: E.verified.ticks, deaths: E.verified.deaths, log: E.verified.log } });
+  if (!store.set('lib', lib)) { lib.pop(); toast('Storage full', true); return; }
+  saveDraft(true); toast('Published'); stopPlay(); setMode('menu'); show('explore'); renderExplore();
+};
+
+/* ---------- screens ---------- */
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function item(name, sub, btns) {
+  const it = h('div', 'item'), nm = h('div', 'nm'); nm.appendChild(h('b', '', name)); nm.appendChild(h('span', '', sub)); it.appendChild(nm);
+  for (const [label, fn, red] of btns) { const b = h('button', 'btn sm' + (red ? ' red' : ''), label); b.onclick = fn; it.appendChild(b); }
+  return it;
+}
+function renderLevels() {
+  const box = $('levelList'); box.innerHTML = '';
+  for (const l of OFFICIAL) { const s = prog[l.id] || {}; box.appendChild(item(l.name, (s.best ? 'BEST ' + fmt(s.best) : 'NOT CLEARED') + '  /  CLEARS ' + (s.comp || 0) + '  /  DEATHS ' + (s.die || 0), [['PLAY', () => startPlay(l, { kind: 'official', id: l.id })]])); }
+  box.appendChild(item('MORE STAGES', 'COMING SOON', []));
+}
+function renderCreate() {
+  const box = $('draftList'); box.innerHTML = '';
+  if (!drafts.length) box.appendChild(h('div', 'note', 'No drafts yet.'));
+  drafts.slice().sort((a, b) => b.updated - a.updated).forEach(d => box.appendChild(item(d.level.name, new Date(d.updated).toLocaleString(), [['EDIT', () => openEditor({ level: d.level, img: d.img, draftId: d.id })], ['DELETE', () => { drafts = drafts.filter(x => x.id !== d.id); store.set('drafts', drafts); renderCreate(); }, true]])));
+}
+let exSort = 'new';
+function copyText(txt) {
+  const done = () => toast('Link copied');
+  const fb = () => { try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); ok ? done() : toast('Copy failed', true); } catch (e) { toast('Copy failed', true); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(fb); else fb();
+}
+function shareLink(level) {
+  const s = JSON.stringify({ v: 1, name: level.name, w: level.w, spawn: level.spawn, objects: level.objects });
+  const b = btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return location.href.split('#')[0] + '#lvl=' + b;
+}
+function decodeLevel(hash) {
+  const m = /^#lvl=([A-Za-z0-9_-]+)$/.exec(hash); if (!m || m[1].length > 60000) return null;
+  try { let b = m[1].replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; }
+}
+function renderExplore() {
+  const box = $('exList'); box.innerHTML = '';
+  const rows = lib.map(e => ({ e, s: prog[e.id] || { att: 0, comp: 0, die: 0 } }));
+  if (exSort === 'new') rows.sort((a, b) => b.e.created - a.e.created);
+  else if (exSort === 'trend') rows.sort((a, b) => (b.s.comp - a.s.comp) || (b.s.att - a.s.att));
+  else rows.sort((a, b) => (b.s.die / Math.max(1, b.s.att)) - (a.s.die / Math.max(1, a.s.att)));
+  if (!rows.length) box.appendChild(h('div', 'note', 'No levels yet. Publish one from Create, or open a shared level link.'));
+  for (const { e, s } of rows) {
+    const btns = [['PLAY', () => startPlay(e.level, { kind: 'lib', id: e.id })], ['SHARE', () => { const l = shareLink(e.level); if (inTG && TG.openTelegramLink) { try { TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(l) + '&text=' + encodeURIComponent('Beat my TPAIN level: ' + e.level.name)); return; } catch (x) {} } copyText(l); }]];
+    if (e.src === 'mine') btns.push(['EDIT', () => openEditor({ level: e.level })]);
+    btns.push(['DELETE', () => { lib = lib.filter(x => x.id !== e.id); store.set('lib', lib); renderExplore(); }, true]);
+    box.appendChild(item(e.level.name, (e.src === 'mine' ? 'BY ' + (e.level.author || 'YOU') : 'IMPORTED') + (e.verified ? '  /  CLEARED BY CREATOR' : '  /  UNVERIFIED') + '  /  TRIES ' + s.att + '  /  CLEARS ' + s.comp + '  /  DEATHS ' + s.die, btns));
+  }
+  $('exNote').textContent = 'These are levels on this device. The shared community feed, likes and creator profiles need the backend, which is not connected.';
+}
+function renderProfile() {
+  const b = $('profBody'); b.innerHTML = '';
+  const kv = (k, v) => { const r = h('div', 'kv'); r.appendChild(h('span', '', k)); r.appendChild(h('span', '', v)); b.appendChild(r); };
+  kv('Player', tgUser ? ((tgUser.first_name || '') + (tgUser.username ? '  @' + tgUser.username : '')) : 'Guest');
+  kv('Identity', inTG ? 'Unverified (needs server check)' : 'Not in Telegram');
+  kv('Official cleared', OFFICIAL.filter(l => (prog[l.id] || {}).comp > 0).length + ' / ' + OFFICIAL.length);
+  kv('Levels published', String(lib.filter(e => e.src === 'mine').length));
+  kv('Total deaths', String(Object.values(prog).reduce((a, s) => a + (s.die || 0), 0)));
+  kv('Points', 'Server only');
+  kv('Founding creator', 'Server only');
+  b.appendChild(h('div', 'note', 'Points and badges are awarded by the server after it replays a run. This build has no server connection, so none are shown.'));
+}
+function renderSettings() {
+  $('vMus').value = Math.round(A.vm * 100); $('vSfx').value = Math.round(A.vs * 100); $('vMusT').textContent = Math.round(A.vm * 100) + '%'; $('vSfxT').textContent = Math.round(A.vs * 100) + '%';
+  const c = $('conn'); c.innerHTML = '';
+  [['Telegram', inTG ? 'Mini App' : 'Browser'], ['Backend', 'Not connected'], ['Vision service', CFG.VISION_ENDPOINT ? 'Configured' : 'Not connected'], ['X Layer / TapeOut', 'Read-only RPC · no wallet or writes']].forEach(([k, v]) => { const r = h('div', 'kv'); r.appendChild(h('span', '', k)); r.appendChild(h('span', '', v)); c.appendChild(r); });
+}
+/* image import */
+const IMG = { data: null };
+function loadImage(file) {
+  if (!file) return; const rd = new FileReader();
+  rd.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); IMG.data = c.toDataURL('image/jpeg', 0.72); const p = $('imgprev'); p.src = IMG.data; p.style.display = 'block'; $('imgTrace').disabled = false; $('imgAuto').disabled = !CFG.VISION_ENDPOINT; $('imgStatus').textContent = CFG.VISION_ENDPOINT ? 'Image ready.' : 'Image ready. Auto-convert is off because no vision service is connected. Use Trace manually.'; }; im.onerror = () => toast('Not a valid image', true); im.src = rd.result; };
+  rd.readAsDataURL(file);
+}
+async function autoConvert() {
+  if (!CFG.VISION_ENDPOINT || !IMG.data) return; $('imgStatus').textContent = 'Converting...'; $('imgAuto').disabled = true;
+  try {
+    const r = await fetch(CFG.VISION_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: IMG.data, schema: 'tpain-level-v1', initData: inTG ? TG.initData : '' }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), v = K.validateLevel(j && j.level);        // never trusted: strict schema only, no code is executed
+    if (!v.ok) throw new Error(v.errors[0]);
+    openEditor({ level: v.level, img: IMG.data, note: 'Generated. Check it, fix it, then test.' });
+  } catch (e) { $('imgStatus').textContent = 'Conversion failed (' + (e.message || 'error') + '). Your image is kept. Trace it manually.'; $('imgAuto').disabled = false; }
+}
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+  const to = b.dataset.go;
+  if (to === 'settings') { backTo = $('pause').classList.contains('show') ? 'pause' : (G.mode === 'menu' ? 'home' : null); renderSettings(); }
+  if (to === 'levels') renderLevels(); if (to === 'create') renderCreate(); if (to === 'explore') renderExplore(); if (to === 'profile') renderProfile();
+  show(to); A.init(); A.blip();
+}));
+$('setDone').onclick = () => { store.set('vm', A.vm); store.set('vs', A.vs); show(backTo); };
+$('vMus').oninput = e => { A.vm = e.target.value / 100; $('vMusT').textContent = e.target.value + '%'; A.vol(); };
+$('vSfx').oninput = e => { A.vs = e.target.value / 100; $('vSfxT').textContent = e.target.value + '%'; A.vol(); };
+$('vSfx').onchange = () => { A.init(); A.resume(); A.blip(); };
+$('bPause').onclick = pauseGame; $('bHint').onclick = useHint;
+$('hsBuy').onclick = () => { if (CFG.HINT_SHOP_URL) window.open(CFG.HINT_SHOP_URL, '_blank'); else toast('Hint packs are coming soon', true); };
+$('hsBack').onclick = () => { show('pause'); }; $('pResume').onclick = resumeGame; $('pRestart').onclick = restartLevel;
+$('pQuit').onclick = () => { const test = G.mode === 'test'; stopPlay(); if (test) { setMode('edit'); show(null); } else { setMode('menu'); show('home'); } };
+$('wAgain').onclick = restartLevel;
+$('wNext').onclick = () => { const i = OFFICIAL.findIndex(l => l.id === G.meta.id); if (i >= 0 && i < OFFICIAL.length - 1) startPlay(OFFICIAL[i + 1], { kind: 'official', id: OFFICIAL[i + 1].id }); };
+$('wQuit').onclick = () => { const test = G.mode === 'test'; stopPlay(); if (test) { setMode('edit'); show(null); } else { setMode('menu'); show('levels'); renderLevels(); } };
+$('cNew').onclick = () => openEditor({});
+$('cImg').onclick = () => { IMG.data = null; $('imgprev').style.display = 'none'; $('imgTrace').disabled = true; $('imgAuto').disabled = true; $('imgStatus').textContent = ''; show('img'); };
+$('fCam').onchange = e => loadImage(e.target.files[0]); $('fGal').onchange = e => loadImage(e.target.files[0]);
+$('imgTrace').onclick = () => { if (IMG.data) openEditor({ img: IMG.data, note: 'Trace over the image. It is only a guide.' }); };
+$('imgAuto').onclick = autoConvert;
+document.querySelectorAll('#exChips .chip').forEach(c => c.onclick = () => { exSort = c.dataset.s; document.querySelectorAll('#exChips .chip').forEach(x => x.classList.toggle('on', x === c)); renderExplore(); });
+let impLevel = null;
+function offerImport(raw) {
+  const v = K.validateLevel(raw); if (!v.ok) { toast('Invalid shared level', true); return; }
+  impLevel = v.level; $('impName').textContent = v.level.name; $('impSize').textContent = v.level.w + ' tiles / ' + v.level.objects.length + ' objects'; show('imp');
+}
+$('impPlay').onclick = () => startPlay(impLevel, { kind: 'lib', id: 'imp-' + K.signature(impLevel).length });
+$('impSave').onclick = () => { const id = newId(); lib.push({ id, level: Object.assign({}, impLevel, { id }), created: Date.now(), src: 'import', verified: null }); store.set('lib', lib); toast('Saved'); show('explore'); renderExplore(); };
+$('impNo').onclick = () => { history.replaceState(null, '', location.pathname + location.search); show('home'); };
+if (TG && TG.BackButton) { try { TG.BackButton.onClick(() => { if (G.run && !G.paused) pauseGame(); else if (G.mode === 'edit') $('eBack').click(); else if (G.mode === 'menu') show('home'); }); } catch (e) {} }
+
+window.addEventListener('keydown', e => {
+  const c = e.code;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(c) && G.mode !== 'menu' && !(e.target && e.target.tagName === 'INPUT')) e.preventDefault();
+  if (c === 'ArrowLeft' || c === 'KeyA') In.kl = 1; else if (c === 'ArrowRight' || c === 'KeyD') In.kr = 1; else if (c === 'ArrowUp' || c === 'KeyW' || c === 'Space' || c === 'KeyZ') In.kj = 1;
+  if ((c === 'KeyR' || c === 'Enter') && G.run) In.retry = 1;
+  if (c === 'Escape' || c === 'KeyP') { if (G.run && !G.paused) pauseGame(); else if (G.run && G.paused && $('pause').classList.contains('show')) resumeGame(); }
+  if (G.mode === 'edit' && (e.ctrlKey || e.metaKey)) { if (c === 'KeyZ') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (c === 'KeyY') { e.preventDefault(); redo(); } }
+  if (G.mode === 'edit' && (c === 'Delete' || c === 'Backspace') && typeof E.sel === 'number' && !(e.target && e.target.tagName === 'INPUT')) { pushUndo(); E.level.objects.splice(E.sel, 1); E.sel = null; touchLvl(); renderCtx(); }
+  paintPads();
+});
+window.addEventListener('keyup', e => { const c = e.code; if (c === 'ArrowLeft' || c === 'KeyA') In.kl = 0; else if (c === 'ArrowRight' || c === 'KeyD') In.kr = 0; else if (c === 'ArrowUp' || c === 'KeyW' || c === 'Space' || c === 'KeyZ') In.kj = 0; paintPads(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.run && !G.paused) pauseGame(); if (G.mode === 'edit') saveDraft(true); } });
+window.addEventListener('blur', () => { inClear(); });
+window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+window.addEventListener('hashchange', () => { const l = decodeLevel(location.hash); if (l) offerImport(l); });
+
+/* ---------- loop ---------- */
+let last = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  update(dt);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, VH);
+  if ((G.mode === 'play' || G.mode === 'test') && G.S) renderPlay();
+  else if (G.mode === 'edit' && E.level) renderEditor();
+}
+
+/* ---------- boot ---------- */
+resize(); renderSettings(); requestAnimationFrame(frame);
+{ const l = decodeLevel(location.hash); if (l) offerImport(l); }
+window.TPAIN_APP = { G, E, In, K, startPlay, openEditor, OFFICIAL, get lib() { return lib; } };
+})();
+
+</script>
+<script>
+/* TPAIN X Layer Block Challenge. Read-only: reads X Layer Mainnet over public RPC, never writes on-chain,
+   never asks for keys. Pure logic is testable in Node; the UI part runs only in a browser with TPAIN_APP. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(root);
+  else root.TPAIN_XL = factory(root);
+})(typeof self !== 'undefined' ? self : this, function (root) {
+  'use strict';
+  const RPC_URL = 'https://rpc.xlayer.tech', CHAIN_HEX = '0xc4', DEPTH = 20;   // challenge block = head - 20 (avoids reorg-prone tip)
+  const HEX32 = /^0x[0-9a-f]{64}$/;
+
+  function hexInt(v, what) {
+    if (typeof v !== 'string' || !/^0x[0-9a-f]{1,13}$/i.test(v)) throw new Error('Bad ' + what + ' from RPC');
+    return parseInt(v, 16);
+  }
+  /* hash -> index in [0,n). Pure, no BigInt, no randomness. */
+  function hashMod(hash, n) {
+    if (typeof hash !== 'string' || !HEX32.test(hash) || !Number.isInteger(n) || n < 1 || n > 1000) return -1;
+    let r = 0;
+    for (let i = 2; i < 66; i++) r = (r * 16 + parseInt(hash[i], 16)) % n;
+    return r;
+  }
+  /* reference format: <blockNumber>-<first 12 hex of hash> */
+  function parseRef(s) {
+    const m = /^(\d{1,12})-([0-9a-f]{12})$/.exec(String(s));
+    if (!m) return null;
+    const number = Number(m[1]);
+    return Number.isSafeInteger(number) && number >= 1 ? { number, prefix: m[2] } : null;
+  }
+  const makeRef = (num, hash) => num + '-' + hash.slice(2, 14);
+
+  function checkBlock(b, expectNum) {
+    if (!b || typeof b !== 'object') throw new Error('Block not found');
+    const hash = typeof b.hash === 'string' ? b.hash.toLowerCase() : '', parent = typeof b.parentHash === 'string' ? b.parentHash.toLowerCase() : '';
+    if (!HEX32.test(hash)) throw new Error('Bad block hash from RPC');
+    if (!HEX32.test(parent)) throw new Error('Bad parent hash from RPC');
+    const number = hexInt(b.number, 'block number'), timestamp = hexInt(b.timestamp, 'timestamp');
+    if (number < 1 || timestamp < 1) throw new Error('Bad block data from RPC');
+    if (expectNum !== undefined && number !== expectNum) throw new Error('RPC returned a different block than requested');
+    return { number, hash, parentHash: parent, timestamp };
+  }
+
+  /* rpc(method, params) -> result. Injected so tests can mock it. */
+  async function load(rpc, ref, nLevels) {
+    const cid = await rpc('eth_chainId', []);
+    if (String(cid).toLowerCase() !== CHAIN_HEX) throw new Error('Wrong network: expected X Layer (196), RPC reports ' + cid);
+    let head = null, num, p = null;
+    if (ref) { p = parseRef(ref); if (!p) throw new Error('Invalid challenge reference'); num = p.number; }
+    else {
+      head = checkBlock(await rpc('eth_getBlockByNumber', ['latest', false]));
+      num = head.number - DEPTH;
+      if (num < 1) throw new Error('Chain too short');
+    }
+    const blk = checkBlock(await rpc('eth_getBlockByNumber', ['0x' + num.toString(16), false]), num);
+    if (p && !blk.hash.startsWith('0x' + p.prefix)) throw new Error('Reference does not match the block hash');
+    const idx = hashMod(blk.hash, nLevels);
+    if (idx < 0) throw new Error('Cannot derive challenge');
+    return { head, blk, idx, ref: makeRef(blk.number, blk.hash) };
+  }
+
+  const api = { RPC_URL, CHAIN_HEX, DEPTH, hashMod, parseRef, makeRef, checkBlock, load };
+
+  /* ---------------- browser UI ---------------- */
+  if (typeof document === 'undefined') return api;
+  function boot() {
+    const A = root.TPAIN_APP;
+    if (!A) return;
+    const $ = id => document.getElementById(id);
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const st = document.createElement('style');
+    st.textContent = '.kv.w{flex-direction:column;align-items:flex-start;gap:4px}.kv span{overflow-wrap:anywhere}.kv.w span{font-size:11px;letter-spacing:.04em;text-transform:none}';
+    document.head.appendChild(st);
+
+    const scr = mk('div', 'screen top'); scr.id = 'xlayer';
+    $('app').appendChild(scr);
+    const home = $('home'), btn = mk('button', 'btn', 'X Layer Challenge');
+    home.insertBefore(btn, home.querySelector('[data-go="create"]'));
+
+    let state = { s: 'loading' };
+    const hideAll = () => document.querySelectorAll('.screen.show').forEach(e => e.classList.remove('show'));
+    const open = ref => { hideAll(); scr.classList.add('show'); refresh(ref); };
+    const close = () => { scr.classList.remove('show'); $('home').classList.add('show'); };
+
+    async function rpc(method, params) {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 8000);
+      try {
+        const r = await fetch(RPC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: ctl.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j.error) throw new Error(j.error.message || 'RPC error');
+        return j.result;
+      } catch (e) { throw new Error(e.name === 'AbortError' ? 'RPC timed out' : (e.message || 'RPC failed')); }
+      finally { clearTimeout(to); }
+    }
+    async function refresh(ref) {
+      state = { s: 'loading', ref }; draw();
+      try { state = { s: 'ok', r: await load(rpc, ref, A.OFFICIAL.length), ref }; }
+      catch (e) { state = { s: 'err', m: e.message, ref }; }
+      draw();
+    }
+    const link = r => location.href.split('#')[0] + '#xl=' + r;
+    function share(r) {
+      const l = link(r), TG = root.Telegram && root.Telegram.WebApp;
+      if (TG && TG.initData && TG.openTelegramLink) { try { TG.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(l) + '&text=' + encodeURIComponent('Same X Layer block, same pain: ' + r)); return; } catch (e) {} }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(() => toast('Link copied'), () => toast('Copy failed'));
+      else toast('Copy failed');
+    }
+    function toast(m) { const t = $('toast'); t.textContent = m; t.className = ''; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2200); }
+    function kv(k, v, wide, red) { const r = mk('div', 'kv' + (wide ? ' w' : '')); r.appendChild(mk('span', '', k)); const s = mk('span', red ? 'red' : '', v); r.appendChild(s); scr.appendChild(r); }
+    function draw() {
+      scr.innerHTML = '';
+      scr.appendChild(mk('div', 'h2 t', 'X Layer challenge'));
+      kv('Network', 'X Layer Mainnet (196)');
+      if (state.s === 'loading') kv('Status', 'Connecting...');
+      else if (state.s === 'err') {
+        kv('Status', 'Failed', false, true);
+        scr.appendChild(mk('div', 'note red', state.m));
+        const b = mk('button', 'btn', 'Retry'); b.onclick = () => refresh(state.ref); scr.appendChild(b);
+      } else {
+        const r = state.r, lvl = A.OFFICIAL[r.idx];
+        kv('Status', 'Connected, chain ID verified');
+        if (r.head) kv('Latest block', String(r.head.number));
+        kv(r.head ? 'Challenge block' : 'Referenced block', String(r.blk.number));
+        kv('Block time', new Date(r.blk.timestamp * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC');
+        kv('Block hash', r.blk.hash, true);
+        kv('Challenge', lvl.name);
+        scr.appendChild(mk('div', 'note', 'Level = block hash mod ' + A.OFFICIAL.length + '. Same reference, same level. Playing is local. Nothing is written on-chain.'));
+        const play = mk('button', 'btn', 'Play challenge'); play.onclick = () => { scr.classList.remove('show'); A.startPlay(lvl, { kind: 'lib', id: 'xl-' + lvl.id }); }; scr.appendChild(play);
+        const sh = mk('button', 'btn', 'Share reference'); sh.onclick = () => share(r.ref); scr.appendChild(sh);
+      }
+      const rf = mk('button', 'btn', 'Refresh latest'); rf.onclick = () => { history.replaceState(null, '', location.pathname + location.search); refresh(); }; scr.appendChild(rf);
+      const bk = mk('button', 'btn sm', 'Back'); bk.onclick = close; scr.appendChild(bk);
+    }
+    btn.onclick = () => open();
+    function fromHash() { const m = /^#xl=([0-9a-f-]+)$/.exec(location.hash); if (m) open(m[1]); }
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  return api;
+});
+</script>
+
+<script>
+/* TPAIN × TapeOut: read-only X Layer processor/circuit integration.
+   Reads the official TapeOut factory and executes combinational circuits via eth_call.
+   No wallet connection, signatures, or on-chain writes. */
+(function (root) {
+  'use strict';
+  const RPC = 'https://rpc.xlayer.tech';
+  const CHAIN = '0xc4';
+  const FACTORY = '0x1f09daefa827f02cbb40967cc91b259763760761';
+  const SEL = {
+    cpuCount: '0xa94da8a7',
+    cpuAt: '0x4bc7cbbd',
+    nextId: '0x61b8ce8c',
+    circuitInfo: '0x084d60f1',
+    eval: '0x934d06ea'
+  };
+  const word = n => BigInt(n).toString(16).padStart(64, '0');
+  const addrWord = a => a.toLowerCase().replace(/^0x/, '').padStart(64, '0');
+  const hexBytes = s => {
+    if (!/^0x(?:[0-9a-fA-F]{2})*$/.test(s)) throw new Error('Input must be even-length hex bytes, e.g. 0x00');
+    return s.toLowerCase();
+  };
+  const decodeUint = s => BigInt(s);
+  const decodeBytes = s => {
+    const offset = Number(decodeUint('0x' + s.slice(2, 66))) * 2;
+    const len = Number(decodeUint('0x' + s.slice(2 + offset, 2 + offset + 64)));
+    return '0x' + s.slice(2 + offset + 64, 2 + offset + 64 + len * 2);
+  };
+  async function rpc(method, params) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10000);
+    try {
+      const r = await fetch(RPC, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }),
+        signal: ctl.signal
+      });
+      if (!r.ok) throw new Error('RPC HTTP ' + r.status);
+      const j = await r.json();
+      if (j.error) throw new Error(j.error.message || 'RPC error');
+      return j.result;
+    } catch (e) {
+      throw new Error(e.name === 'AbortError' ? 'TapeOut RPC timed out' : (e.message || 'TapeOut RPC failed'));
+    } finally { clearTimeout(timer); }
+  }
+  async function call(to, data) {
+    return rpc('eth_call', [{ to, data }, 'latest']);
+  }
+  async function load(processorIndex, circuitId) {
+    const chain = await rpc('eth_chainId', []);
+    if (String(chain).toLowerCase() !== CHAIN) throw new Error('Wrong network: expected X Layer Mainnet (196)');
+    const countRaw = await call(FACTORY, SEL.cpuCount);
+    const count = Number(decodeUint(countRaw));
+    if (!Number.isSafeInteger(count) || count < 1) throw new Error('TapeOut factory returned no processors');
+    if (!Number.isInteger(processorIndex) || processorIndex < 0 || processorIndex >= count) {
+      throw new Error('Processor index must be between 0 and ' + (count - 1));
+    }
+    const cpuRaw = await call(FACTORY, SEL.cpuAt + word(processorIndex));
+    const cpu = '0x' + cpuRaw.slice(-40);
+    if (!/^0x[0-9a-f]{40}$/i.test(cpu) || /^0x0{40}$/i.test(cpu)) throw new Error('Invalid processor address returned by TapeOut');
+    // nextId() is the ID that the NEXT tape-out will receive, not the latest existing ID.
+    const nextId = Number(decodeUint(await call(cpu, SEL.nextId)));
+    if (!Number.isSafeInteger(nextId) || nextId < 1) throw new Error('Invalid next circuit ID returned by TapeOut');
+    const latestId = nextId - 1;
+    if (!Number.isSafeInteger(circuitId) || circuitId < 1 || circuitId > latestId) {
+      throw new Error('Circuit ID must be between 1 and ' + latestId + ' for this processor');
+    }
+    const infoRaw = await call(cpu, SEL.circuitInfo + word(circuitId));
+    if (!infoRaw || infoRaw.length < 2 + 64 * 4) throw new Error('Invalid circuit metadata returned');
+    const info = [];
+    for (let i = 0; i < 4; i++) info.push(Number(decodeUint('0x' + infoRaw.slice(2 + i * 64, 2 + (i + 1) * 64))));
+    return { chainId: 196, processorCount: count, processorIndex, cpu, latestId, circuitId,
+      nIn: info[0], nOut: info[1], nState: info[2], gateCount: info[3] };
+  }
+  async function evaluate(meta, input) {
+    if (meta.nState !== 0) throw new Error('This circuit has state. The current quick-check supports combinational circuits only.');
+    input = hexBytes(input);
+    // TapeOut packs vectors LSB-first. Missing input bits are zero and bits
+    // beyond nIn are ignored, so normalize to exactly ceil(nIn / 8) bytes.
+    const expectedBytes = Math.ceil(meta.nIn / 8);
+    const normalized = input.slice(2).slice(0, expectedBytes * 2).padEnd(expectedBytes * 2, '0');
+    const byteLen = expectedBytes;
+    const padded = normalized.padEnd(Math.ceil(byteLen / 32) * 64, '0');
+    const data = SEL.eval + word(meta.circuitId) + word(64) + word(byteLen) + padded;
+    const result = await call(meta.cpu, data);
+    const output = decodeBytes(result);
+    const expectedOutputBytes = Math.ceil(meta.nOut / 8);
+    if ((output.length - 2) / 2 !== expectedOutputBytes) {
+      throw new Error('TapeOut returned an unexpected output length');
+    }
+    return output;
+  }
+  const api = { RPC, CHAIN, FACTORY, load, evaluate };
+  root.TPAIN_TAPEOUT = api;
+  if (typeof document === 'undefined') return;
+
+  function boot() {
+    const app = document.getElementById('app');
+    const home = document.getElementById('home');
+    if (!app || !home) return;
+    const $ = id => document.getElementById(id);
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const style = mk('style');
+    style.textContent = '.to-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(560px,100%);margin:10px 0}.to-grid label{display:block;text-align:left;font-size:10px;letter-spacing:.12em;color:var(--dim)}.to-grid input{width:100%;margin-top:5px;background:#080808;color:#fff;border:1px solid #444;padding:11px;min-width:0}.to-wide{grid-column:1/-1}.to-result{width:min(560px,100%);border:1px solid #333;padding:12px;text-align:left;font-size:12px;line-height:1.7;overflow-wrap:anywhere;margin:8px 0}.to-muted{color:var(--dim)}';
+    document.head.appendChild(style);
+    const screen = mk('div', 'screen top'); screen.id = 'tapeout';
+    app.appendChild(screen);
+    const btn = mk('button', 'btn', 'TapeOut Circuit');
+    home.insertBefore(btn, home.querySelector('[data-go="create"]'));
+    let meta = null;
+    function row(k, v) {
+      const r = mk('div', 'to-result');
+      const b = mk('b', '', k + ': ');
+      r.appendChild(b); r.appendChild(document.createTextNode(v));
+      screen.appendChild(r);
+    }
+    function field(label, id, value) {
+      const wrap = mk('label', '', label);
+      const input = mk('input'); input.id = id; input.value = value; input.inputMode = 'numeric';
+      wrap.appendChild(input); return wrap;
+    }
+    function render() {
+      screen.innerHTML = '';
+      screen.appendChild(mk('div', 'h2 t', 'TapeOut circuit'));
+      screen.appendChild(mk('div', 'note', 'Read a registered TapeOut circuit on X Layer Mainnet, evaluate its logic, then use its output to select an official TPAIN challenge. Read-only: no wallet, signatures or transactions.'));
+      const grid = mk('div', 'to-grid');
+      grid.appendChild(field('PROCESSOR INDEX', 'to-cpu-index', '0'));
+      grid.appendChild(field('CIRCUIT ID', 'to-circuit-id', '1'));
+      screen.appendChild(grid);
+      const loadBtn = mk('button', 'btn', 'Load circuit');
+      loadBtn.onclick = async () => {
+        loadBtn.disabled = true; loadBtn.textContent = 'Reading TapeOut...';
+        try {
+          const pi = Number($('to-cpu-index').value), ci = Number($('to-circuit-id').value);
+          meta = await load(pi, ci);
+          screen.querySelectorAll('.to-result,.to-eval,.to-status').forEach(e => e.remove());
+          row('Network', 'X Layer Mainnet · Chain ID 196');
+          row('Registered processors', String(meta.processorCount));
+          row('Processor #' + meta.processorIndex, meta.cpu);
+          row('Latest circuit ID', String(meta.latestId));
+          row('Circuit #' + meta.circuitId, meta.nIn + ' inputs · ' + meta.nOut + ' outputs · ' + meta.nState + ' state bits · ' + meta.gateCount + ' gates');
+          const evalWrap = mk('div', 'to-result to-eval');
+          evalWrap.appendChild(mk('div', '', 'INPUT BYTES (LSB-FIRST BIT PACKING)'));
+          const inp = mk('input'); inp.id = 'to-input'; inp.value = '0x' + '00'.repeat(Math.ceil(meta.nIn / 8)); inp.style.cssText = 'width:100%;margin:8px 0;background:#080808;color:#fff;border:1px solid #444;padding:10px';
+          evalWrap.appendChild(inp);
+          const runBtn = mk('button', 'btn sm', 'Evaluate circuit'); runBtn.onclick = async () => {
+            runBtn.disabled = true; runBtn.textContent = 'Evaluating...';
+            try {
+              const out = await evaluate(meta, inp.value.trim());
+              screen.querySelectorAll('.to-generated').forEach(e => e.remove());
+              const outputRow = mk('div', 'to-result to-generated');
+              outputRow.appendChild(mk('b', '', 'TapeOut output: '));
+              outputRow.appendChild(document.createTextNode(out));
+              screen.appendChild(outputRow);
+
+              // TapeOut output bytes are LSB-first. Interpret them little-endian so
+              // the on-chain circuit result deterministically chooses an official level.
+              const bytes = out.slice(2).match(/../g) || [];
+              let packed = 0n;
+              bytes.forEach((b, i) => { packed |= BigInt(parseInt(b, 16)) << BigInt(i * 8); });
+              const game = root.TPAIN_APP;
+              if (!game || !Array.isArray(game.OFFICIAL) || !game.OFFICIAL.length) {
+                screen.appendChild(mk('div', 'to-result to-generated', 'TPAIN game interface is unavailable.'));
+                return;
+              }
+              const levelIndex = Number(packed % BigInt(game.OFFICIAL.length));
+              const level = game.OFFICIAL[levelIndex];
+              const challenge = mk('div', 'to-result to-generated');
+              challenge.appendChild(mk('b', '', 'TapeOut-selected challenge: '));
+              challenge.appendChild(document.createTextNode(level.name + ' · LEVEL ' + (levelIndex + 1)));
+              screen.appendChild(challenge);
+              const play = mk('button', 'btn to-generated', 'Play TapeOut challenge');
+              play.onclick = () => {
+                game.startPlay(level, {
+                  kind: 'lib',
+                  id: 'tapeout-' + meta.processorIndex + '-' + meta.circuitId + '-' + out.slice(2, 18)
+                });
+              };
+              screen.appendChild(play);
+            } catch (e) { row('Evaluation', e.message); }
+            finally { runBtn.disabled = false; runBtn.textContent = 'Evaluate circuit'; }
+          };
+          evalWrap.appendChild(runBtn); screen.appendChild(evalWrap);
+        } catch (e) {
+          meta = null; screen.querySelectorAll('.to-result,.to-eval').forEach(e => e.remove());
+          row('TapeOut status', e.message);
+        } finally { loadBtn.disabled = false; loadBtn.textContent = 'Load circuit'; }
+      };
+      screen.appendChild(loadBtn);
+      const back = mk('button', 'btn sm', 'Back'); back.onclick = () => { screen.classList.remove('show'); home.classList.add('show'); };
+      screen.appendChild(back);
+    }
+    btn.onclick = () => {
+      document.querySelectorAll('.screen.show').forEach(e => e.classList.remove('show'));
+      screen.classList.add('show'); render();
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})(typeof window !== 'undefined' ? window : this);
+</script>
+
+</body>
+</html>
